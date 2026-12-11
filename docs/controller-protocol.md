@@ -54,8 +54,17 @@ the climb. Its gains are for this simulation example.
 The service writes `closed-step.txt` with the final acknowledged sequence
 after a successful protocol close and CSV flush. The requirements checker
 uses it to distinguish an interrupted session from a finished session. For a
-finished run, `JSBSim-check-scenario --requirements controller SPEC.xml RESULTS_DIR`
-checks the recorded samples and provides a CI exit code. [Requirements format](../README.md#set-your-own-flight-requirements)
+finished run, the bundled requirement checks that every calibrated airspeed
+sample from 7 through 12 simulated seconds stays between 76 and 84 kt. Run it
+from the unpacked guest bundle:
+
+```sh
+flight/JSBSim-check-scenario --requirements controller \
+  flight/requirements/controller.xml controller-run
+```
+
+The checker reports the measured values and returns an exit code for CI.
+[Requirements format](flight-demo.md#set-your-own-flight-requirements)
 
 The service uses a regular QNX account with the public-channel ability
 enabled. The QNX 8.0 Quick Start image used for testing grants it to the
