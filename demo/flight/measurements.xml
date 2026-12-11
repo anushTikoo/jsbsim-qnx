@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<output name="measurements.csv" type="CSV" rate="10">
+  <property caption="throttle_norm">fcs/throttle-cmd-norm</property>
+  <property caption="airspeed_kt">velocities/vc-kts</property>
+  <property caption="agl_ft">position/h-agl-ft</property>
+  <property caption="climb_ft_s">velocities/h-dot-fps</property>
+  <property caption="roll_deg">attitude/phi-deg</property>
+  <property caption="pitch_deg">attitude/theta-deg</property>
+  <property caption="heading_deg">attitude/psi-deg</property>
+</output>

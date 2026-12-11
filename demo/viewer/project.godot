@@ -1,0 +1,24 @@
+config_version=5
+
+[application]
+config/name="JSBSim on QNX"
+run/main_scene="res://main.tscn"
+run/flush_stdout_on_print=true
+config/features=PackedStringArray("4.4", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1120
+window/size/viewport_height=630
+window/size/window_width_override=1920
+window/size/window_height_override=1080
+window/stretch/aspect="expand"
+window/stretch/mode="canvas_items"
+
+[gui]
+theme/default_font_multichannel_signed_distance_field=true
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+lights_and_shadows/directional_shadow/size=2048
+textures/default_filters/anisotropic_filtering_level=3

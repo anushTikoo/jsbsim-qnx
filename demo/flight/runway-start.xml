@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<initialize name="Runway 20 start">
+  <longitude unit="DEG">-95.163839</longitude>
+  <latitude unit="DEG" type="geodetic">29.759526</latitude>
+  <psi unit="DEG">200</psi>
+  <altitude unit="FT">4.305</altitude>
+  <elevation unit="FT">0</elevation>
+</initialize>

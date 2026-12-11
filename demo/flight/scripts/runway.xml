@@ -1,0 +1,95 @@
+<?xml version="1.0"?>
+<runscript name="C172 takeoff and landing on Runway 20">
+  <use aircraft="c172x" initialize="runway-start"/>
+  <run start="0" end="55" dt="0.008333333333333333">
+    <property value="0">demo/airborne</property>
+    <property value="0">demo/touchdown</property>
+    <property value="2498">simulation/randomseed</property>
+    <property value="3.490658504">guidance/specified-heading-rad</property>
+    <property value="1">guidance/heading-selector-switch</property>
+    <property value="1">fcs/left-brake-cmd-norm</property>
+    <property value="1">fcs/right-brake-cmd-norm</property>
+    <event name="Start engine">
+      <condition>simulation/sim-time-sec >= 0.25</condition>
+      <set name="propulsion/magneto_cmd" value="3"/>
+      <set name="propulsion/starter_cmd" value="1"/>
+      <set name="fcs/throttle-cmd-norm" value="1" action="FG_RAMP" tc="0.5"/>
+      <set name="ap/roll-attitude-mode" value="1"/>
+      <set name="ap/autopilot-roll-on" value="1"/>
+    </event>
+    <event name="Release brakes">
+      <condition>simulation/sim-time-sec >= 3</condition>
+      <set name="fcs/left-brake-cmd-norm" value="0"/>
+      <set name="fcs/right-brake-cmd-norm" value="0"/>
+      <set name="fcs/flap-cmd-norm" value="0.33"/>
+      <notify/>
+    </event>
+    <event name="Rotate">
+      <condition>velocities/vc-kts >= 51</condition>
+      <set name="ap/altitude_setpoint" value="32"/>
+      <set name="ap/altitude_hold" value="1"/>
+      <notify/>
+    </event>
+    <event name="Airborne">
+      <condition>
+        position/h-agl-ft ge 7
+        gear/unit[1]/WOW == 0
+        gear/unit[2]/WOW == 0
+      </condition>
+      <set name="demo/airborne" value="1"/>
+      <notify/>
+    </event>
+    <event name="Begin descent">
+      <condition>
+        simulation/sim-time-sec >= 27.5
+        demo/airborne == 1
+      </condition>
+      <set name="ap/altitude_setpoint" value="3.4" action="FG_RAMP" tc="3"/>
+      <set name="fcs/throttle-cmd-norm" value="0.25" action="FG_RAMP" tc="2"/>
+      <notify/>
+    </event>
+    <event name="Main wheels touch down">
+      <condition>
+        demo/airborne == 1
+        gear/unit[1]/WOW == 1
+        gear/unit[2]/WOW == 1
+      </condition>
+      <set name="demo/touchdown" value="1"/>
+      <set name="ap/altitude_hold" value="0"/>
+      <set name="fcs/throttle-cmd-norm" value="0"/>
+      <set name="fcs/left-brake-cmd-norm" value="0.9" action="FG_RAMP" tc="1"/>
+      <set name="fcs/right-brake-cmd-norm" value="0.9" action="FG_RAMP" tc="1"/>
+      <notify>
+        <property>velocities/vc-kts</property>
+        <property>velocities/h-dot-fps</property>
+      </notify>
+    </event>
+    <event name="Stopped on runway">
+      <condition>
+        demo/touchdown == 1
+        gear/unit[0]/WOW == 1
+        gear/unit[1]/WOW == 1
+        gear/unit[2]/WOW == 1
+        velocities/vg-fps lt 0.5
+      </condition>
+      <notify>
+        <property>position/lat-geod-deg</property>
+        <property>position/long-gc-deg</property>
+        <property>velocities/vg-fps</property>
+      </notify>
+    </event>
+  </run>
+  <output name="runway.csv" type="CSV" rate="20">
+    <property>position/lat-geod-deg</property>
+    <property>position/long-gc-deg</property>
+    <property>position/h-agl-ft</property>
+    <property>velocities/vc-kts</property>
+    <property>velocities/vg-fps</property>
+    <property>velocities/h-dot-fps</property>
+    <property>attitude/theta-deg</property>
+    <property>attitude/psi-deg</property>
+    <property>gear/unit[0]/WOW</property>
+    <property>gear/unit[1]/WOW</property>
+    <property>gear/unit[2]/WOW</property>
+  </output>
+</runscript>

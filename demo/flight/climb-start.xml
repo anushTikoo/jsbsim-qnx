@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<initialize name="C172 climb start">
+  <longitude unit="DEG">-95.163839</longitude>
+  <latitude unit="DEG" type="geodetic">29.759526</latitude>
+  <psi unit="DEG">200</psi>
+  <altitude unit="FT">350</altitude>
+  <elevation unit="FT">0</elevation>
+  <vc unit="KTS">80</vc>
+  <gamma unit="DEG">4</gamma>
+  <running>0</running>
+</initialize>
