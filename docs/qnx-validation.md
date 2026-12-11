@@ -34,6 +34,6 @@ These results cover the C172 scenario defined in `scripts/c1723.xml`.
 | Controller protocol rejections | Short packet, short reply buffer, wrong version, step before open, repeated or skipped step, NaN control input, out-of-range input and rival client all rejected. Two accepted commands advanced exactly two steps |
 | Controller departure without close | Service exited with an error and preserved the initial state and last completed step in the CSV |
 
-[Reproduce the flights](../README.md#check-a-flight-requirement) · [Build a separate controller](controller-protocol.md)
+[Reproduce the flights](../README.md#try-the-features) · [Build a separate controller](controller-protocol.md)
 
 [QNX latency benchmarks and scheduler traces](qnx-latency.md)

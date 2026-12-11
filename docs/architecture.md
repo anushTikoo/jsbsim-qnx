@@ -7,7 +7,7 @@ the simulation one step at a time.
 
 ```mermaid
 flowchart LR
-    Host["Fedora · QNX SDP build"] -->|x86_64 bundle| Runner
+    Host["Linux host · QNX SDP build"] -->|x86_64 bundle| Runner
     subgraph Guest["QNX 8.0 guest"]
         Runner["JSBSim scenario runner"] -->|FlightGear telemetry| Viewer["Godot flight display"]
         Runner --> CSV["Measurements and verdict"]

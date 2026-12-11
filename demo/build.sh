@@ -2,10 +2,10 @@
 set -euo pipefail
 
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-upstream="$repo/jsbsim-upstream"
+upstream=${JSBSIM_SOURCE_DIR:-"$repo/jsbsim-upstream"}
 engine=${1:-"$repo/build/qnx/src/JSBSim"}
 library="$(dirname -- "$engine")/libJSBSim.a"
-archive="$repo/build/jsbsim-qnx-demo.tar.gz"
+archive=${JSBSIM_DEMO_ARCHIVE:-"$repo/build/jsbsim-qnx-demo.tar.gz"}
 
 if [[ ! -x "$engine" ]]; then
     printf 'Build the QNX JSBSim executable first. Expected %s\n' "$engine" >&2
@@ -62,7 +62,7 @@ cp "$repo/demo/viewer/project.godot" "$repo/demo/viewer/"*.gd "$repo/demo/viewer
     "$repo/demo/viewer/"*.gdshader "$repo/demo/viewer/sky.png" "$stage/bundle/viewer/"
 mkdir "$stage/bundle/viewer/textures"
 cp "$repo/demo/viewer/textures/"*.jpg "$repo/demo/viewer/textures/"*.png "$stage/bundle/viewer/textures/"
-cp "$repo/demo/"{run,benchmark}.sh "$stage/bundle/"
+cp "$repo/demo/"{run,benchmark,verify}.sh "$stage/bundle/"
 chmod +x "$stage/bundle/run.sh"
 
 tar --mtime=@0 -C "$stage/bundle" -czf "$stage/demo.tar.gz" .

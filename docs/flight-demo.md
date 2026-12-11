@@ -1,6 +1,6 @@
 # Flight demo guide
 
-[Build and deploy the demo](../README.md#launch-the-demo-on-qnx) first. Run
+[Build and deploy the demo](../README.md#quickstart) first. Run
 guest commands from the unpacked bundle directory unless indicated otherwise.
 
 - [Run your own scenario](#run-your-own-scenario)

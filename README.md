@@ -1,11 +1,8 @@
 # JSBSim on QNX 8.0
 
 - [Overview](#overview)
-- [Build the port](#build-the-port)
-- [Smoke-test JSBSim over SSH](#smoke-test-jsbsim-over-ssh)
-- [Launch the demo on QNX](#launch-the-demo-on-qnx)
-- [Check a flight requirement](#check-a-flight-requirement)
-- [Connect a controller](#connect-a-controller)
+- [Quickstart](#quickstart)
+- [Try the features](#try-the-features)
 - [Verification](#verification)
 - [License](#license)
 
@@ -16,122 +13,58 @@ flight dynamics engine, to **QNX 8.0 x86_64**. Build the CLI and static library,
 run a Cessna 172 flight test, or connect your own local controller. The demo
 runs JSBSim and its Godot viewer inside the QNX guest.
 
-Start with the SSH smoke test to verify the port itself. Use the desktop demo
-to watch a takeoff and landing or compare two scenarios against the same
-flight requirement. [Architecture and data flow](docs/architecture.md)
+## Quickstart
 
-## Build the port
+Install QNX SDP 8.0 on an x86_64 Linux host and start a QNX 8.0 x86_64 guest.
+You'll need Git, CMake, Ninja, Bash, GNU tar and coreutils, OpenSSH, and
+`flock` from util-linux. Benchmarks that print a summary also need Python 3.
 
-On the build host, install Git, CMake, Ninja, and QNX SDP 8.0. From this
-repository, fetch the pinned JSBSim v1.3.3 source and apply the two patches.
+QNX SDP 8.0.6 officially supports Ubuntu Desktop 22.04 and 24.04 LTS and
+RHEL 9 on x86_64 Linux. We tested this project on Fedora 44.
+[QNX SDP host support](https://developers.qnx.com/developers/docs/relnotes8.0/com.qnx.doc.release_notes/topic/8.0.6_prod_release_notes/8.0.6_rn.html)
 
-```sh
-git clone https://github.com/JSBSim-Team/jsbsim.git jsbsim-upstream
-git -C jsbsim-upstream switch --detach 66f7fafc07fe13e7ede9db20873030fed2881713
-git -C jsbsim-upstream apply ../patches/0001-support-qnx-sockets.patch
-git -C jsbsim-upstream apply ../patches/0002-use-posix-strerror-on-qnx.patch
-```
+1. Start the [QNX Quick Start image](docs/flight-demo.md#quick-start-image-and-demo-build).
+   The guest's address appears on the desktop.
+2. From the repository, set the guest address and check your setup. Use an
+   existing SSH key and establish trust with a regular SSH connection first.
 
-Adjust the SDK path for your installation, then build.
+   ```sh
+   git clone https://github.com/anushTikoo/jsbsim-qnx.git
+   cd jsbsim-qnx
+   export QNX_SSH=qnxuser@GUEST_IP
+   ssh "$QNX_SSH" uname -a
+   ./quickstart.sh --doctor
+   ```
 
-```sh
-source "$HOME/qnx800/qnxsdp-env.sh"
-cmake -S jsbsim-upstream -B build/qnx -G Ninja \
-  --toolchain "$PWD/cmake/qnx-x86_64.cmake" \
-  -DCMAKE_BUILD_TYPE=Release -DBUILD_PYTHON_MODULE=OFF -DBUILD_DOCS=OFF
-cmake --build build/qnx --target JSBSim --parallel
-```
+3. Build, deploy, and open the launcher on the QNX desktop.
 
-The outputs are `build/qnx/src/JSBSim` and `build/qnx/src/libJSBSim.a`.
-The patches add QNX socket headers and linkage and select the POSIX
-`strerror_r` implementation.
+   ```sh
+   ./quickstart.sh
+   ```
 
-## Smoke-test JSBSim over SSH
+The script uses a sourced SDP or looks in `~/qnx800`. Set `QNX_SDP` if yours
+is elsewhere and use `--ssh-port PORT` for a forwarded port. If the guest is
+missing Godot, install `godot-templates` on QNX for the desktop demo.
+[Manual build and deployment](docs/build-and-deploy.md) · [Architecture](docs/architecture.md)
 
-Start your QNX 8.0 x86_64 guest. For the QNX Quick Start image in QEMU, run
-`mkqnximage --run` from its image directory after sourcing the SDP.
+## Try the features
 
-From this repository on your build host, replace `GUEST_IP` with the address
-shown in the QNX guest. Then copy the CLI and the upstream C172 scenario.
+| Try | Command or action |
+| --- | --- |
+| Watch a full flight | In the launcher, select **Runway 20 takeoff and landing** → **Run live**. Press **V** to switch cameras. |
+| Fly manually | `./quickstart.sh --manual` or choose **Start manual flight**. Press **H** for controls. |
+| Import a flight and set requirements | Use **Import XML…** and **Requirements XML…** for guest files, then **Run live** or **Run for logs**. [Scenario and requirements guide](docs/flight-demo.md) |
+| Check the port and sample controller over SSH | `./quickstart.sh --verify` runs the upstream flight, runway flight, baseline pass, expected reduced-throttle failure, invalid XML check, and separate controller. Godot is optional for this mode. |
+| Measure QNX priority inheritance | `./quickstart.sh --benchmark` prints the latency comparison and checks that the two modes produce the same flight state. |
+| Run all timing comparisons | `./quickstart.sh --benchmark all` also compares native messages with UDP and timer pulses with sleep. Allow about three minutes for the trials. |
+| Capture kernel traces | `./quickstart.sh --benchmark trace-priority` requires an instrumented QNX guest with access to `sudo -n tracelogger`. [Latency and trace guide](docs/qnx-latency.md) |
+| Build a separate controller | [Controller interface and pass/fail checks](docs/controller-protocol.md) |
 
-```sh
-QNX_SSH=qnxuser@GUEST_IP
-ssh "$QNX_SSH" uname -a
-
-mkdir -p build/c172-data/aircraft build/c172-data/scripts
-cp -R jsbsim-upstream/aircraft/c172x build/c172-data/aircraft/
-cp -R jsbsim-upstream/engine jsbsim-upstream/systems build/c172-data/
-cp jsbsim-upstream/scripts/c1723.xml build/c172-data/scripts/
-cp build/qnx/src/JSBSim build/c172-data/
-
-qnx_flight_dir=$(ssh "$QNX_SSH" 'mktemp -d /tmp/jsbsim.XXXXXX')
-scp -r build/c172-data/. "$QNX_SSH:$qnx_flight_dir/"
-ssh "$QNX_SSH" "cd '$qnx_flight_dir' && ./JSBSim --root=. --script=scripts/c1723.xml --nohighlight"
-```
-
-A successful run completes 200 simulated seconds and writes `JSBout172B.csv`
-on the guest.
-
-## Launch the demo on QNX
-
-With the QNX desktop running, check the Godot Screen template on the guest.
-
-```sh
-ssh "$QNX_SSH" /system/bin/godot-template-release-qnxscreen --version
-```
-
-If the template is missing, install `godot-templates` on the guest with
-`sudo apk add godot-templates`. [QNX Godot setup](https://qnx.github.io/codelabs/godot-codelab/index.html)
-
-Package and deploy the demo from the build host.
-
-```sh
-bash demo/build.sh
-qnx_demo_dir=$(ssh "$QNX_SSH" 'mktemp -d "$HOME/jsbsim-demo.XXXXXX"')
-scp build/jsbsim-qnx-demo.tar.gz "$QNX_SSH:$qnx_demo_dir/"
-ssh "$QNX_SSH" "cd '$qnx_demo_dir' && tar -xzf jsbsim-qnx-demo.tar.gz"
-ssh -t "$QNX_SSH" "cd '$qnx_demo_dir' && sh run.sh"
-```
-
-On the QNX desktop, select **Runway 20 takeoff and landing**, then **Run live**.
-Press **V** to change cameras or **Esc** to return to the launcher. Use
-**Run for logs** to skip the 3D view, **Import XML…** to open a scenario file
-on the guest, or **Start manual flight** to fly with keyboard controls.
-Inside the launcher, **Console** shows events and errors, and **Measurements CSV**
-shows sampled flight data. [Flight demo guide](docs/flight-demo.md)
-
-## Check a flight requirement
-
-Choose **Climb check · baseline** and **Climb check · reduced throttle** in
-the launcher to compare two runs. Both ask the same question. Is the C172
-still climbing at 16 simulated seconds?
-
-To run the same checks without the desktop, use the unpacked bundle on QNX.
-
-```sh
-sh run.sh --scenario flight/scripts/climb-baseline.xml --headless --require-climb
-sh run.sh --scenario flight/scripts/climb.xml --headless --require-climb
-```
-
-The baseline passed at **+553.8 ft/min**. The reduced-throttle flight failed
-at **−518.7 ft/min**, as expected. Each run saves the input, measurements,
-verdict, and run provenance. [Write your own requirements](docs/flight-demo.md#set-your-own-flight-requirements)
-
-## Connect a controller
-
-From two QNX terminals in the unpacked bundle, start the service and give
-the sample client the PID and channel ID printed by the service.
-
-```sh
-# Terminal 1
-flight/JSBSim-controller flight controller-run
-
-# Terminal 2
-flight/JSBSim-controller-client SERVER_PID CHANNEL_ID 1440
-```
-
-The sample flies 12 simulated seconds and the service saves
-`controller-run/controller.csv`. [Build your own client and check its results](docs/controller-protocol.md)
+The script reuses the cross-build under `build/quickstart/`. For verification
+and benchmark runs, it prints the local directory containing the output,
+including CSVs, verdicts, and logs. The guest bundle stays available at the
+path printed during deployment. Benchmark timings vary with the guest
+configuration and host load.
 
 ## Verification
 
