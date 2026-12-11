@@ -6,6 +6,7 @@ vCPUs in QEMU/KVM on Fedora 44 with an Intel Core i7-8650U. [Target and toolchai
 - [Message-driven priority inheritance](#message-driven-priority-inheritance)
 - [QNX messages versus loopback UDP](#qnx-messages-versus-loopback-udp)
 - [Timer pulses versus sleep](#timer-pulses-versus-sleep)
+- [Quickstart rerun](#quickstart-rerun)
 - [Trace a late flight step](#trace-a-late-flight-step)
 
 ## Message-driven priority inheritance
@@ -23,14 +24,15 @@ The summarizer checked all 720 recorded steps in each trial before excluding
 warm-up. The recorded state fields matched exactly across all six trials.
 A late reply exceeded 8.333 ms from scheduled release.
 
-| Mode | Timed samples | p99 round trip | p99 release to reply | Late replies |
-| --- | ---: | ---: | ---: | ---: |
-| Fixed server priority | 1,800 | 6.652 ms | 7.788 ms | 5 |
-| Message-driven inheritance | 1,800 | 0.568 ms | 2.193 ms | 0 |
+| Mode | Timed samples | Median round trip | p99 round trip | p99 release to reply | Late replies |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fixed server priority | 1,800 | 6.259 ms | 6.652 ms | 7.788 ms | 5 |
+| Message-driven inheritance | 1,800 | 0.218 ms | 0.568 ms | 2.193 ms | 0 |
 
 Per-pair p99 release-to-reply values in ms were 7.679 to 2.109,
-7.821 to 2.758, and 7.548 to 1.671. The pooled improvement was 71.8%
-under this deliberately synchronized load.
+7.821 to 2.758, and 7.548 to 1.671. Under this synchronized load, inheritance
+reduced the pooled median round trip by 96.5%, p99 round trip by 91.5%,
+and p99 release-to-reply time by 71.8%.
 
 The separate three-second wide traces captured all 360 dispatch, reply
 and load markers per mode on CPU 1. The load marker preceded every reply
@@ -124,9 +126,9 @@ CPU workers to the guest.
 | Four CPU workers | UDP | 3.234 ms | 7.999 ms | 92 |
 | Four CPU workers | QNX messages | 1.046 ms | 4.947 ms | 67 |
 
-With CPU load, native messages reduced the 99th-percentile round-trip
-time by 38% and missed deadlines by 27% in this run. All 1,440 recorded
-aircraft states per trial matched exactly across all 12 trials.
+With CPU load, native messages reduced median round-trip time by 67.7%,
+p99 round-trip time by 38.2%, and late replies by 27.2% in this run.
+All 1,440 recorded aircraft states per trial matched exactly across all 12 trials.
 
 ### Updated transport measurements
 
@@ -182,7 +184,29 @@ three 12-second trials. The QNX system clock tick was 1 ms.
 | Four CPU workers | Timer pulse | 4.591 ms | 8.651 ms | 49 |
 
 All 1,440 recorded aircraft states per trial matched across all 12 trials.
-Sleep had a lower p99 reply time in each loaded pair and remains the default.
+Sleep had a lower p99 reply time in each loaded pair. In the pooled loaded
+results, pulses increased p99 reply time by 8.5% and late replies from 24 to
+49. The later rerun showed a smaller change in the other direction. Sleep
+remains the default.
+
+## Quickstart rerun
+
+`./quickstart.sh --benchmark all` reran the three experiments in a
+four-vCPU guest, with three six-second trials and 1,800 timed samples per
+mode after warm-up. The table shows the loaded conditions. Flight state
+matched exactly across all trials within each experiment.
+
+| Comparison | Median round trip | p99 round trip | p99 release to reply | Late replies |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed server priority → inheritance | 6.218 → 0.227 ms | 6.633 → 0.533 ms | 7.632 → 1.575 ms | 1 → 0 |
+| Loopback UDP → QNX messages | 3.008 → 1.025 ms | 5.096 → 5.131 ms | 8.606 → 8.997 ms | 25 → 29 |
+| Sleep → timer pulses | 1.023 → 1.039 ms | 5.041 → 4.981 ms | 8.876 → 8.401 ms | 26 → 20 |
+
+The synchronized priority test again reduced p99 release-to-reply time
+(79.4%). Native messages again reduced median round-trip time (65.9%),
+while the loaded p99 and late-reply count were slightly higher than UDP.
+Timer pulses reduced loaded p99 release-to-reply time by 5.4% in this run.
+These are QEMU measurements under the documented workloads.
 
 ## Trace a late flight step
 

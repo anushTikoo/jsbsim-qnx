@@ -4,6 +4,7 @@
 - [Quickstart](#quickstart)
 - [Try the features](#try-the-features)
 - [Verification](#verification)
+- [QNX technologies and benchmark results](#qnx-technologies-and-benchmark-results)
 - [License](#license)
 
 ## Overview
@@ -72,9 +73,22 @@ Tested on **QNX 8.0.0 x86_64 in QEMU**, built with **QNX SDP 8.0.6** and
 **QNX GCC 12.2.0**. Three runs of the upstream C172 scenario produced
 byte-identical CSVs with 2,001 samples. [Flight and controller validation](docs/qnx-validation.md)
 
-In a controlled QEMU contention test, QNX message-driven priority inheritance
-reduced p99 scheduled-release-to-reply time from **7.788 ms to 2.193 ms**.
-Both modes produced identical flight state. [Benchmark setup, results, and kernel traces](docs/qnx-latency.md)
+## QNX technologies and benchmark results
+
+These comparisons ran under CPU load in a four-vCPU QEMU guest at 120 Hz.
+Every comparison produced identical recorded flight state across its modes.
+A reply is late when it arrives after the next step is due.
+
+| QNX technology | Measured result |
+| --- | --- |
+| [Native message passing](docs/qnx-latency.md#qnx-messages-versus-loopback-udp) exchanges controls and flight state with a separate controller. | Compared with loopback UDP, median round trip fell from 3.234 to 1.046 ms (**67.7% lower**), p99 round trip from 7.999 to 4.947 ms (**38.2% lower**), and late replies from 92 to 67 (**27.2% fewer**) in the original loaded test. |
+| [Message-driven priority inheritance](docs/qnx-latency.md#message-driven-priority-inheritance) lets the server handle a request at the higher-priority controller's priority. | In the fixed-priority comparison, median round trip fell from 6.259 to 0.218 ms (**96.5% lower**), p99 round trip from 6.652 to 0.568 ms (**91.5% lower**), and p99 scheduled-release-to-reply time from 7.788 to 2.193 ms (**71.8% lower**). Late replies fell from 5 to 0. |
+| [Timer pulses](docs/qnx-latency.md#timer-pulses-versus-sleep) tested a different way to wake the controller for each step. | In the original loaded test, p99 scheduled-release-to-reply time rose from 7.972 to 8.651 ms (**8.5% higher**) and late replies rose from 24 to 49. Results varied on rerun, so sleep remains the default. |
+
+A later run reproduced the priority-inheritance gains. Native messaging
+still cut the median round trip, while late replies and tail latency varied.
+Run `./quickstart.sh --benchmark all` to compare the three on your guest.
+[Benchmark methods, rerun results, and kernel traces](docs/qnx-latency.md)
 
 ## License
 
