@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<requirements>
+  <check metric="airspeed_kt" from="7" through="12" op="ge" value="76"/>
+  <check metric="airspeed_kt" from="7" through="12" op="le" value="84"/>
+</requirements>

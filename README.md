@@ -4,7 +4,8 @@ This port builds the standalone JSBSim executable and static flight dynamics
 library for QNX 8.0 x86_64. Run Cessna 172 scenarios on QNX to compare how the
 aircraft model responds to changes in controls and initial conditions. The
 demo bundle supports headless and live flight tests on QNX, with saved
-measurements and an example pass/fail requirement.
+measurements and an example pass/fail requirement. A local QNX controller
+service lets a separate process drive JSBSim one step at a time.
 
 ```mermaid
 flowchart LR
@@ -12,6 +13,8 @@ flowchart LR
     subgraph Guest["QNX 8.0 guest"]
         Runner["JSBSim scenario runner"] -->|FlightGear telemetry| Viewer["Godot flight display"]
         Runner --> CSV["Measurements and verdict"]
+        Client["Independent controller"] <-->|QNX messages| Service["JSBSim step service"]
+        Service --> Log["Controller state CSV"]
     end
 ```
 
@@ -264,7 +267,7 @@ are `gt` (greater than), `ge` (at least), `lt` (less than), and `le` (at most).
 `at` checks one recorded sample. `from` and `through` check **every recorded
 sample** in an inclusive time window. Times are simulation seconds and must
 match recorded samples within one microsecond. The bundled climb scripts
-record at 10 Hz.
+record at 10 Hz. The controller records at 120 Hz.
 
 The run passes when all checks pass and fails when complete data violates a
 check. Missing samples or an interrupted flight yield Incomplete. The Console
@@ -272,6 +275,198 @@ and `verdict.txt` give each measured value, or the worst measured value for a
 window, alongside its threshold. The results directory also saves the exact
 requirements XML and its SHA-256 hash. Exit codes are 0 for pass, 3 for fail,
 4 for incomplete, and 2 for invalid input.
+
+### Connect your own QNX controller
+
+Run these from the unpacked bundle on the guest. The service prints a
+server PID and channel ID. Pass both to the separate client within 30 seconds.
+
+```sh
+# Terminal 1, with a new directory name
+flight/JSBSim-controller flight controller-run
+
+# Terminal 2, using the two numbers printed in Terminal 1
+flight/JSBSim-controller-client SERVER_PID CHANNEL_ID 1440
+```
+
+The sample sends 1,440 steps, equivalent to 12 simulated seconds, and
+adjusts the flight controls from returned airspeed and attitude. The
+service saves the initial state and each completed flight step to
+`controller-run/controller.csv`. Build a replacement client with the
+protocol header and the QNX SDK. [Controller integration and protocol](docs/controller-protocol.md)
+
+After the service exits, evaluate a controller run with the same requirements
+format. The bundled file checks that every calibrated airspeed sample from
+7 through 12 simulated seconds stays between 76 and 84 kt:
+
+```sh
+flight/JSBSim-check-scenario --requirements controller \
+  flight/requirements/controller.xml controller-run
+```
+
+For CI, capture stdout to a file and use the exit code. The controller's data
+must cover its last acknowledged step and include a clean session close.
+Use the regular controller service and your own client for these tests.
+
+### Measure QNX controller latency
+
+The demo bundle includes a test program that sends throttle commands to a
+separate JSBSim process and reads the resulting aircraft state. It compares
+QNX native send/receive/reply with UDP over the QNX loopback interface. Both
+transports use the same C172 model, time step, command sequence and state
+fields. The native service and benchmark share the C172 initialization,
+protocol payload and engine step. The benchmark measures the exchange
+and simulation without the service's per-step CSV write.
+
+Run the benchmark in the unpacked guest directory, using a new directory
+for the results. This example uses 12 seconds per trial and four background
+CPU workers for a four-vCPU guest.
+
+```sh
+sh benchmark.sh ipc-results 12 4
+```
+
+Copy the results directory to the host and summarize it in the project
+workspace.
+
+```bash
+scp -r "$QNX_SSH:$qnx_demo_dir/ipc-results" build/
+python3 demo/tools/summarize_ipc.py build/ipc-results
+```
+
+The benchmark runs three trials per transport on an idle guest and three
+trials with CPU load. The summary checks the recorded aircraft state
+at every step and excludes the first second of each trial from timing.
+Round-trip time includes sending the command, calculating one flight step
+and receiving the new state. A reply is late if it arrives after the next
+step is due, about 8.33 ms after the current step's scheduled start. The
+wake-up column shows how late the client started the exchange.
+
+Use a consistent VM and host workload for comparisons. The processes
+use the guest's default scheduling policy and priority. The measurements
+describe this QEMU setup. [QNX native message passing](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.sys_arch/topic/ipc_Priority_inheritance_messages.html)
+
+#### Original transport measurements on QNX 8.0
+
+QEMU/KVM ran with four vCPUs on a Fedora 44 host with an Intel Core
+i7-8650U. The QNX desktop and launcher were open. Each row has 3,960
+timed steps from three 12-second trials. The load condition added four
+CPU workers to the guest.
+
+| Guest load | Transport | Median round trip | 99th percentile | Late replies |
+| --- | --- | ---: | ---: | ---: |
+| No added load | UDP | 0.436 ms | 1.429 ms | 1 |
+| No added load | QNX messages | 0.224 ms | 0.781 ms | 0 |
+| Four CPU workers | UDP | 3.234 ms | 7.999 ms | 92 |
+| Four CPU workers | QNX messages | 1.046 ms | 4.947 ms | 67 |
+
+With CPU load, native messages reduced the 99th-percentile round-trip
+time by 38% and missed deadlines by 27% in this run. All 1,440 recorded
+aircraft states per trial matched exactly across all 12 trials.
+
+### Compare QNX timer pulses with sleep
+
+Both timing modes use native QNX messages and the same 120 Hz release
+schedule. The sleep mode waits with `std::this_thread::sleep_until`. The
+pulse mode arms a one-shot `CLOCK_MONOTONIC` timer for each absolute release
+time and waits for a `SIGEV_PULSE` on a private channel. A step whose release
+time has already passed starts immediately. Both modes execute every flight
+step and count a reply after the next scheduled release as late. The guest
+uses its ordinary timer settings and the benchmark runs as the regular user.
+[QNX timers](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/t/timer_settime.html)
+
+Run from the unpacked QNX bundle.
+
+```sh
+sh benchmark.sh timer-results 12 4 timers
+```
+
+Copy and summarize the results on the host.
+
+```sh
+scp -r "$QNX_SSH:$qnx_demo_dir/timer-results" build/
+python3 demo/tools/summarize_ipc.py build/timer-results
+```
+
+**Wake** is the delay from the scheduled release to sending the command.
+**Reply** is the time from scheduled release to receiving the new flight
+state. Compare these columns and the late reply count. The summary also
+checks that the two pacing modes recorded identical flight state.
+
+On the same four-vCPU QEMU setup, each row has 3,960 timed steps from
+three 12-second trials. The QNX system clock tick was 1 ms.
+
+| Guest load | Pacing | p99 wake delay | p99 reply time | Late replies |
+| --- | --- | ---: | ---: | ---: |
+| No added load | Sleep | 1.625 ms | 2.252 ms | 0 |
+| No added load | Timer pulse | 2.355 ms | 2.709 ms | 0 |
+| Four CPU workers | Sleep | 4.124 ms | 7.972 ms | 24 |
+| Four CPU workers | Timer pulse | 4.591 ms | 8.651 ms | 49 |
+
+All 1,440 recorded aircraft states per trial matched across all 12 trials.
+Sleep had a lower p99 reply time in each loaded pair and remains the default.
+
+### Measure QNX message-driven priority inheritance
+
+Use a guest with at least two vCPUs. The experiment pins the controller,
+JSBSim, and a load thread to guest CPU 1. All three use FIFO scheduling.
+The controller at priority 20 releases a six-millisecond busy loop at
+priority 16 immediately before every request to the server, whose base
+priority is 12. Both modes use the same native message and simulation step.
+The channel flag is the controlled change.
+
+```sh
+sh benchmark.sh priority-results 6 4 priority
+sh benchmark.sh priority-traces 3 4 trace-priority
+```
+
+The third positional argument applies to the general load experiments.
+Priority mode uses its single synchronized load thread. Copy the timing
+results to the host and run `python3 demo/tools/summarize_ipc.py` on the
+directory. The trace mode captures two wide kernel traces and requires an
+instrumented guest with access to `sudo -n tracelogger`. Use the timing run
+for latency comparisons and the trace to see which thread ran while the
+controller waited. In this deliberately contended run, inheritance reduced
+p99 scheduled-release-to-reply time from **7.788 ms to 2.193 ms**. Late replies
+fell from **5 to 0** in 1,800 timed steps per mode, and recorded aircraft state
+matched exactly. [QNX validation and trace](docs/qnx-validation.md) · [QNX message-driven priority inheritance](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.sys_arch/topic/ipc_Priority_inheritance_messages.html)
+
+### Trace a late flight step
+
+The diagnostic run saves a flight CSV and a QNX kernel event trace. Run it
+on an instrumented QNX guest with `tracelogger` and access through
+`sudo -n`. Only the trace logger runs with elevated privileges. Use
+`trace-sleep` to capture the sleep baseline or `trace-pulse` for the pulse
+timer. Each command uses four background CPU workers in this example.
+
+```sh
+sh benchmark.sh trace-results 4 4 trace-pulse
+```
+
+Copy the results to the host. Open `schedule.kev` in the QNX Momentics
+System Profiler or decode it using the QNX SDP's host `traceprinter`.
+
+```sh
+scp -r "$QNX_SSH:$qnx_demo_dir/trace-results" build/
+"$QNX_HOST/usr/bin/traceprinter" -n -p 't:%t CPU:%C %Z:%z ' \
+  -f build/trace-results/schedule.kev -o build/trace-results/schedule.txt
+```
+
+Find a step in `flight.csv` with large `dispatch_ns` or `completion_ns`.
+User events 700 and 701 bracket that step's request and reply. Their two
+data fields hold the step number and the benchmark client PID. For that
+client, look for a `THREADY` to `THRUNNING` gap before event 700 to see
+how long the thread waited for CPU time. Compare events between 700 and
+701 to inspect the time spent exchanging the command and state. The trace
+run adds logging, so use the ordinary timing run for performance comparisons.
+[QNX kernel tracing](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/t/tracelogger.html)
+
+In one loaded four-second pulse run, step 221 took 8.372 ms from
+scheduled release to reply. The command went out 4.123 ms after its
+scheduled release. The QNX trace showed that the client spent 3.921 ms
+ready and waiting for a CPU immediately before sending. The exchange
+including the flight calculation took another 4.250 ms. Both four-second
+captures contained a request and reply marker for all 480 steps.
 
 ### Full HD on QEMU
 
