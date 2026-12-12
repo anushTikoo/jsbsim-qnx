@@ -53,7 +53,7 @@ RHEL 9 on x86_64 Linux. We tested this project on Fedora 44.
 The script uses a sourced SDP or looks in `~/qnx800`. Set `QNX_SDP` if yours
 is elsewhere and use `--ssh-port PORT` for a forwarded port. If the guest is
 missing Godot, install `godot-templates` on QNX for the desktop demo.
-[Manual build and deployment](docs/build-and-deploy.md) · [Architecture](docs/architecture.md)
+[QNX launcher screenshot](docs/flight-demo.md#qnx-launcher) · [Manual build and deployment](docs/build-and-deploy.md) · [Architecture](docs/architecture.md)
 
 ## Run a flight regression
 

@@ -3,6 +3,7 @@
 [Build and deploy the demo](../README.md#quickstart) first. Run
 guest commands from the unpacked bundle directory unless indicated otherwise.
 
+- [QNX launcher](#qnx-launcher)
 - [Watch a runway flight](#watch-a-runway-flight)
 - [Run your own scenario](#run-your-own-scenario)
 - [Run a flight requirement in CI or on the QNX desktop](#run-a-flight-requirement-in-ci-or-on-the-qnx-desktop)
@@ -30,6 +31,12 @@ To import a scenario stored on the build host, copy it to the guest with
 `scp scenario.xml "$QNX_SSH:~/"`, then browse to it with **Import XML…**.
 In the close chase view, hold the left mouse button and drag to orbit the
 aircraft, or scroll to zoom.
+
+## QNX launcher
+
+![QNX launcher showing scenario and requirements import, live and headless runs, manual flight, and a passing climb check](media/qnx-launcher.png)
+
+The baseline C172 climb check passed at 553.8 ft/min on the QNX 8.0 guest.
 
 ## Watch a runway flight
 
