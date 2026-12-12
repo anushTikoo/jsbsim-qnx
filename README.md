@@ -116,7 +116,7 @@ A kernel trace shows the cause of the priority result. At step 100, the
 fixed-priority server waited behind the load thread and replied in
 6.258 ms. With inheritance, JSBSim ran at the controller's priority and
 replied in 0.272 ms before the load thread ran.
-[Annotated QNX kernel trace](docs/qnx-latency.md#step-100-in-the-kernel-trace)
+[Controller reply timing from the QNX kernel trace](docs/qnx-latency.md#step-100-in-the-kernel-trace)
 
 A later run reproduced the priority-inheritance gains. Native messaging
 still cut the median round trip, while late replies and tail latency varied.

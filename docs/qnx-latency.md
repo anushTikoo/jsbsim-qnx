@@ -41,13 +41,12 @@ with fixed priority. It followed every reply with inheritance enabled.
 
 ### Step 100 in the kernel trace
 
-At fixed priority, JSBSim waited behind the load thread at priority 16.
-With inheritance it ran at the controller's priority 20 and replied
-before the load thread ran. The chart shows one step on the same time
-scale for both modes. The table uses each trace's dispatch marker
-as time zero.
+At fixed priority, JSBSim waited for the competing thread to run.
+With inheritance, JSBSim ran at the controller's priority and replied first.
+The bars show how long the controller waited in each mode for this step.
+The table lists the individual events, timed from the controller's request.
 
-![QNX kernel trace at step 100. JSBSim replies at 6.258 ms with fixed priority and 0.272 ms with inheritance, ahead of the load thread.](media/priority-inheritance-trace.png)
+![At step 100, the controller waited 6.258 ms with fixed priority and 0.272 ms with priority inheritance. With inheritance, JSBSim replied before the competing thread ran.](media/priority-inheritance-trace.png)
 
 | Fixed priority | Inheritance enabled |
 | --- | --- |
