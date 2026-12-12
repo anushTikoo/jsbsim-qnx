@@ -3,7 +3,9 @@
 [Build and deploy the demo](../README.md#quickstart) first. Run
 guest commands from the unpacked bundle directory unless indicated otherwise.
 
+- [Watch a runway flight](#watch-a-runway-flight)
 - [Run your own scenario](#run-your-own-scenario)
+- [Run a flight requirement in CI or on the QNX desktop](#run-a-flight-requirement-in-ci-or-on-the-qnx-desktop)
 - [Set your own flight requirements](#set-your-own-flight-requirements)
 - [Fly the C172 yourself](#fly-the-c172-yourself)
 - [Full HD on QEMU](#full-hd-on-qemu)
@@ -24,16 +26,37 @@ Leave the VM running and build the demo in a second terminal from the repository
 `QNX_SDP`, which defaults to `$HOME/qnx800`. It links the demo helpers against
 the same `libJSBSim.a` built for the port.
 
-The runway scenario runs for 55 simulated seconds. The tested flight reached
-about 79 ft above the runway, touched down at 39.2 s, and stopped at 48.4 s.
-From the unpacked bundle, run
-`sh run.sh --scenario flight/scripts/runway.xml --headless` to collect gear
-contact, position, and speed in `runway.csv`.
-
 To import a scenario stored on the build host, copy it to the guest with
 `scp scenario.xml "$QNX_SSH:~/"`, then browse to it with **Import XML…**.
 In the close chase view, hold the left mouse button and drag to orbit the
 aircraft, or scroll to zoom.
+
+## Watch a runway flight
+
+In the launcher, select **Runway 20 takeoff and landing**, then **Run live**.
+Press **V** to change cameras. From the unpacked bundle on QNX, the same
+flight runs with:
+
+```sh
+sh run.sh --scenario flight/scripts/runway.xml
+```
+
+The 55-second scenario begins at the runway threshold, climbs to about
+79 ft above the runway, touches down at 39.2 s, and stops at 48.4 s.
+The screenshots show live JSBSim telemetry in the Godot viewer on the
+QNX 8.0.0 x86_64 QEMU guest. The window is 1920×1080. During capture,
+the viewer automatically switched the 3D scene to 1280×720.
+
+![C172 rolling along Runway 20 at 21.7 knots after touchdown](media/runway-rollout.jpg)
+
+*Landing rollout on Runway 20.*
+
+![C172 back on the runway at zero airspeed with Flight complete displayed](media/runway-complete.jpg)
+
+*The viewer holds the last sample after the aircraft stops.*
+
+Add `--headless` to run at full simulation speed. The results directory
+includes `runway.csv` with gear contact, position, and speed in both modes.
 
 ## Upstream takeoff reference
 
@@ -91,13 +114,20 @@ viewer's telemetry and exit messages in `viewer.log`.
 
 ## Run a flight requirement in CI or on the QNX desktop
 
-The two scripts trim to the same initial climb. At 8 simulated seconds,
-the baseline retains the throttle setting and the variant reduces it to 75%.
-Both must still be climbing at 16 simulated seconds. On the guest:
+1. Start with the [baseline scenario](../demo/flight/scripts/climb-baseline.xml).
+   The [comparison scenario](../demo/flight/scripts/climb.xml) uses the same
+   initial climb and reduces throttle to 75% of its trim setting at 8 s.
+2. Apply the [same requirement](../demo/flight/requirements/climb.xml) to both.
+   The climb rate must be above 0 at 16 s.
+3. Run both on QNX and compare the verdict and measured value. On the
+   desktop, select the scenario, attach the requirements XML, and choose
+   **Run live** or **Run for logs**. For CI, run from the unpacked guest bundle.
 
 ```sh
-sh run.sh --scenario flight/scripts/climb-baseline.xml --headless --require-climb
-sh run.sh --scenario flight/scripts/climb.xml --headless --require-climb
+sh run.sh --scenario flight/scripts/climb-baseline.xml --headless \
+  --requirements flight/requirements/climb.xml
+sh run.sh --scenario flight/scripts/climb.xml --headless \
+  --requirements flight/requirements/climb.xml
 ```
 
 On the tested QNX guest the baseline passed at **+553.8 ft/min**, and the
@@ -107,6 +137,7 @@ The exit status is 0 for pass or a complete unchecked run, 1 for a runtime
 error, 2 for invalid arguments or XML, 3 for a failed requirement, and 4
 for an incomplete run. Closing a live flight while the engine is running
 stops it and reports an incomplete run.
+[Captured output from both scenarios](qnx-validation.md#captured-verification-output)
 
 The results hold the executed `scenario.xml`, `measurements.csv`,
 `verdict.txt`, console log, and a provenance file recording the upstream

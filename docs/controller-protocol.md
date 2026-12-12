@@ -6,21 +6,61 @@ process chooses the controls and advances the engine. The service sends
 the new state synchronously. A call advances one 1/120 s simulation step
 regardless of how fast the controller sends commands.
 
-Use the sample as a starting point. It depends on the QNX C library and
-the shared protocol header. From the source repository on the build host:
+## Run your own controller
 
-```sh
-source /path/to/qnx800/qnxsdp-env.sh
-q++ -Vgcc_ntox86_64 -std=gnu++17 -O2 -Wall -Wextra \
-  demo/flight/controller-client.cpp -o my-controller
-```
+Use the [sample client](../demo/flight/controller-client.cpp) as a starting
+point. It adjusts throttle toward 80 kt and uses roll and pitch feedback
+to steady the climb. A team can replace that control law and keep the
+message exchange, or implement its own `MsgSend` loop with the
+[protocol header](../demo/flight/controller-protocol.h). The sample
+depends on the QNX C library and the header.
 
-Copy `my-controller` to QNX and run it with the PID and channel ID
-printed by `flight/JSBSim-controller flight controller-run`. An independent
-client can use the [protocol header](../demo/flight/controller-protocol.h)
-and implement its own `MsgSend` loop. The [sample client](../demo/flight/controller-client.cpp)
-adjusts throttle toward 80 kt and uses roll and pitch feedback to steady
-the climb. Its gains are for this simulation example.
+1. Start with a [deployed demo bundle](../README.md#quickstart). From the
+   source repository on your build host, build the controller as its own
+   QNX executable. To verify a change, try editing the copy to set
+   `target_airspeed` to 81 kt before compiling it.
+
+   ```sh
+   mkdir -p build/controller-example
+   cp demo/flight/controller-client.cpp build/controller-example/my-controller.cpp
+   source "${QNX_SDP:-$HOME/qnx800}/qnxsdp-env.sh"
+   q++ -Vgcc_ntox86_64 -std=gnu++17 -O2 -Wall -Wextra \
+     -I demo/flight build/controller-example/my-controller.cpp \
+     -o build/controller-example/my-controller
+   ```
+
+2. Set `qnx_demo_dir` to the **QNX demo directory** printed by quickstart.
+   Copy the new binary there and open two guest shells in the bundle directory.
+   If you use a forwarded port, pass it with `scp -P` and `ssh -p`.
+
+   ```sh
+   scp build/controller-example/my-controller "$QNX_SSH:$qnx_demo_dir/"
+   ssh -t "$QNX_SSH" "cd '$qnx_demo_dir' && sh"
+   ```
+
+3. Start the step service in that guest shell. Choose a fresh results
+   directory for each test. The service prints its PID and channel ID
+   and then waits up to 30 seconds for a client.
+
+   ```sh
+   flight/JSBSim-controller flight controller-run
+   ```
+
+4. In a second guest shell, change to the same bundle directory. Substitute
+   the two numbers from the service and run the controller. Then check
+   the recorded airspeed against the bundled requirements.
+
+   ```sh
+   ./my-controller SERVER_PID CHANNEL_ID 1440
+   flight/JSBSim-check-scenario --requirements controller \
+     flight/requirements/controller.xml controller-run
+   ```
+
+   Each successful request advances JSBSim by one step. The example runs
+   1,440 steps over 12 simulated seconds. On close, the service saves
+   `controller.csv` and `closed-step.txt`. Use the checker's exit code in
+   a test runner, and keep the CSV and verdict with the controller build.
+   [Output from a separately rebuilt client](qnx-validation.md#separately-built-controller)
 
 ## Wire contract
 
@@ -55,14 +95,7 @@ The service writes `closed-step.txt` with the final acknowledged sequence
 after a successful protocol close and CSV flush. The requirements checker
 uses it to distinguish an interrupted session from a finished session. For a
 finished run, the bundled requirement checks that every calibrated airspeed
-sample from 7 through 12 simulated seconds stays between 76 and 84 kt. Run it
-from the unpacked guest bundle:
-
-```sh
-flight/JSBSim-check-scenario --requirements controller \
-  flight/requirements/controller.xml controller-run
-```
-
+sample from 7 through 12 simulated seconds stays between 76 and 84 kt.
 The checker reports the measured values and returns an exit code for CI.
 [Requirements format](flight-demo.md#set-your-own-flight-requirements)
 

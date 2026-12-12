@@ -2,6 +2,7 @@
 
 - [Overview](#overview)
 - [Quickstart](#quickstart)
+- [Run a flight regression](#run-a-flight-regression)
 - [Try the features](#try-the-features)
 - [Verification](#verification)
 - [QNX technologies and benchmark results](#qnx-technologies-and-benchmark-results)
@@ -10,9 +11,15 @@
 ## Overview
 
 A port of [JSBSim](https://github.com/JSBSim-Team/jsbsim), the open-source
-flight dynamics engine, to **QNX 8.0 x86_64**. Build the CLI and static library,
-run a Cessna 172 flight test, or connect your own local controller. The demo
-runs JSBSim and its Godot viewer inside the QNX guest.
+flight dynamics engine, to **QNX 8.0 x86_64**. Run a flight test, check its
+measurements against a requirement, or connect your own controller process.
+The project builds the JSBSim CLI and static library. JSBSim and the Godot
+viewer both run inside the QNX guest.
+
+![Cessna 172 climbing past Runway 20 during the live JSBSim scenario on QNX](docs/media/runway-climb.jpg)
+
+*Live Runway 20 scenario captured on QNX 8.0 in QEMU.*
+[Takeoff and landing](docs/flight-demo.md#watch-a-runway-flight)
 
 ## Quickstart
 
@@ -48,6 +55,24 @@ is elsewhere and use `--ssh-port PORT` for a forwarded port. If the guest is
 missing Godot, install `godot-templates` on QNX for the desktop demo.
 [Manual build and deployment](docs/build-and-deploy.md) · [Architecture](docs/architecture.md)
 
+## Run a flight regression
+
+Can the C172 still climb at 16 seconds after a throttle reduction? Run
+`./quickstart.sh --verify` to compare two scenarios against the same
+requirement, **climb rate above 0 at 16 s**.
+
+| Scenario | Measured climb rate | Verdict |
+| --- | ---: | --- |
+| [Baseline](demo/flight/scripts/climb-baseline.xml) | +553.8 ft/min | PASS |
+| [Throttle reduced to 75% of the trim setting at 8 s](demo/flight/scripts/climb.xml) | −518.7 ft/min | FAIL |
+
+Use **Run live** to watch either case on QNX, or run it headlessly and
+use the exit code, CSV and verdict in a regression suite. A team can also
+run its own QNX controller process and check the recorded response.
+[Scenario workflow](docs/flight-demo.md#run-a-flight-requirement-in-ci-or-on-the-qnx-desktop) ·
+[Requirements XML](demo/flight/requirements/climb.xml) ·
+[Connect your controller](docs/controller-protocol.md#run-your-own-controller)
+
 ## Try the features
 
 | Try | Command or action |
@@ -71,7 +96,9 @@ configuration and host load.
 
 Tested on **QNX 8.0.0 x86_64 in QEMU**, built with **QNX SDP 8.0.6** and
 **QNX GCC 12.2.0**. Three runs of the upstream C172 scenario produced
-byte-identical CSVs with 2,001 samples. [Flight and controller validation](docs/qnx-validation.md)
+byte-identical CSVs with 2,001 samples. The separate controller completed
+**1,440 steps** over 12 simulated seconds and passed both airspeed checks.
+[Captured QNX output and validation results](docs/qnx-validation.md#captured-verification-output)
 
 ## QNX technologies and benchmark results
 
@@ -85,8 +112,16 @@ A reply is late when it arrives after the next step is due.
 | [Message-driven priority inheritance](docs/qnx-latency.md#message-driven-priority-inheritance) lets the server handle a request at the higher-priority controller's priority. | In the fixed-priority comparison, median round trip fell from 6.259 to 0.218 ms (**96.5% lower**), p99 round trip from 6.652 to 0.568 ms (**91.5% lower**), and p99 scheduled-release-to-reply time from 7.788 to 2.193 ms (**71.8% lower**). Late replies fell from 5 to 0. |
 | [Timer pulses](docs/qnx-latency.md#timer-pulses-versus-sleep) tested a different way to wake the controller for each step. | In the original loaded test, p99 scheduled-release-to-reply time rose from 7.972 to 8.651 ms (**8.5% higher**) and late replies rose from 24 to 49. Results varied on rerun, so sleep remains the default. |
 
+A kernel trace shows the cause of the priority result. At step 100, the
+fixed-priority server waited behind the load thread and replied in
+6.258 ms. With inheritance, JSBSim ran at the controller's priority and
+replied in 0.272 ms before the load thread ran.
+[Annotated QNX kernel trace](docs/qnx-latency.md#step-100-in-the-kernel-trace)
+
 A later run reproduced the priority-inheritance gains. Native messaging
 still cut the median round trip, while late replies and tail latency varied.
+The scheduler trace uses QNX kernel instrumentation to verify the execution
+order of the three FIFO threads pinned to one guest CPU.
 Run `./quickstart.sh --benchmark all` to compare the three on your guest.
 [Benchmark methods, rerun results, and kernel traces](docs/qnx-latency.md)
 

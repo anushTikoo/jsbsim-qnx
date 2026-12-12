@@ -4,6 +4,7 @@ The measurements use the QNX 8.0.0 x86_64 Quick Start image with four guest
 vCPUs in QEMU/KVM on Fedora 44 with an Intel Core i7-8650U. [Target and toolchain](qnx-validation.md)
 
 - [Message-driven priority inheritance](#message-driven-priority-inheritance)
+- [Step 100 in the kernel trace](#step-100-in-the-kernel-trace)
 - [QNX messages versus loopback UDP](#qnx-messages-versus-loopback-udp)
 - [Timer pulses versus sleep](#timer-pulses-versus-sleep)
 - [Quickstart rerun](#quickstart-rerun)
@@ -37,8 +38,16 @@ and p99 release-to-reply time by 71.8%.
 The separate three-second wide traces captured all 360 dispatch, reply
 and load markers per mode on CPU 1. The load marker preceded every reply
 with fixed priority. It followed every reply with inheritance enabled.
-For example, the kernel recorded this order at step 100. Times are
-relative to each trace's dispatch marker.
+
+### Step 100 in the kernel trace
+
+At fixed priority, JSBSim waited behind the load thread at priority 16.
+With inheritance it ran at the controller's priority 20 and replied
+before the load thread ran. The chart shows one step on the same time
+scale for both modes. The table uses each trace's dispatch marker
+as time zero.
+
+![QNX kernel trace at step 100. JSBSim replies at 6.258 ms with fixed priority and 0.272 ms with inheritance, ahead of the load thread.](media/priority-inheritance-trace.png)
 
 | Fixed priority | Inheritance enabled |
 | --- | --- |
@@ -50,6 +59,7 @@ relative to each trace's dispatch marker.
 The timing experiment measures the native exchange and JSBSim step.
 The reusable service adds per-step CSV logging outside this experiment.
 These results characterize contention in the tested guest and schedule.
+
 ### Reproduce the priority experiment
 
 Use a QNX guest with at least two vCPUs. Run from the unpacked demo bundle,
@@ -72,7 +82,11 @@ python3 demo/tools/summarize_ipc.py build/priority-results
 ```
 
 Use the untraced run for latency comparisons and the trace to inspect
-scheduling order.
+scheduling order. Decode `priority-fixed.kev` and `priority-inherit.kev`
+with the [traceprinter command below](#trace-a-late-flight-step). For step
+100, find events 700 and 701 with `d0:0x00000064` on CPU 1 and compare the
+server and load thread's `THRUNNING` events around them. Event 703
+identifies the load thread with the same step number.
 
 ## QNX messages versus loopback UDP
 
