@@ -46,7 +46,7 @@ With inheritance, JSBSim ran at the controller's priority and replied first.
 The bars show how long the controller waited in each mode for this step.
 The table lists the individual events, timed from the controller's request.
 
-![At step 100, the controller waited 6.258 ms with fixed priority and 0.272 ms with priority inheritance. With inheritance, JSBSim replied before the competing thread ran.](media/priority-inheritance-trace.png)
+![At step 100, the controller waited 6.258 ms with fixed priority and 0.272 ms with priority inheritance. With inheritance, JSBSim replied before the competing thread ran.](media/qnx-controller-reply-timing.png)
 
 | Fixed priority | Inheritance enabled |
 | --- | --- |
