@@ -28,10 +28,10 @@ missed step to see the wait before send, round trip and time from the
 scheduled release.
 
 For an offline copy, run the command below from the repository root and
-open `http://127.0.0.1:8000/replay.html`.
+open `http://127.0.0.1:8000/evidence/replay.html`.
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory docs/evidence
+python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
 The trace CSVs contain events 700 (dispatch), 701 (reply), and 703

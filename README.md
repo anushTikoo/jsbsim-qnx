@@ -23,7 +23,7 @@ With QNX priority inheritance, **0 of 1,800** did.
 
 [Quickstart](#quickstart) · [Interactive replay of recorded QNX experiments](https://anushtikoo.github.io/jsbsim-qnx/evidence/replay.html) ·
 [Recorded evidence](docs/evidence/README.md) ·
-[Guided QNX codelab](https://anushtikoo.github.io/jsbsim-qnx/codelab.html) · [Markdown tutorial](docs/tutorial-priority-inheritance.md) · [Controller protocol](docs/controller-protocol.md)
+[Guided QNX codelab](https://anushtikoo.github.io/jsbsim-qnx/codelab.html) · [QNX Codelabs PR #149](https://github.com/qnx/codelabs/pull/149) · [Markdown tutorial](docs/tutorial-priority-inheritance.md) · [Controller protocol](docs/controller-protocol.md)
 
 - [Run a flight regression](#run-a-flight-regression)
 - [Try the features](#try-the-features)

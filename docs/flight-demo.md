@@ -49,7 +49,7 @@ sh run.sh --scenario flight/scripts/runway.xml
 ```
 
 The 55-second scenario begins at the runway threshold, climbs to about
-79 ft above the runway, touches down at 39.2 s, and stops at 48.4 s.
+79 ft above the runway, touches down at 39.2 s, and comes to a sustained stop at 48.65 s.
 The screenshots show live JSBSim telemetry in the Godot viewer on the
 QNX 8.0.0 x86_64 QEMU guest. The window is 1920×1080. During capture,
 the viewer automatically switched the 3D scene to 1280×720.
