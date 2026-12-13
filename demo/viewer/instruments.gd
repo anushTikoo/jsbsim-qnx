@@ -34,7 +34,7 @@ func _ready() -> void:
 
 	var identity := VBoxContainer.new()
 	identity.add_theme_constant_override("separation", 1)
-	var title := _label("C172 Skyhawk", 25, INK)
+	var title := _label("C172", 25, INK)
 	identity.add_child(title)
 	_mode = _label("Scripted flight   /   QNX", 16, MUTED)
 	identity.add_child(_mode)

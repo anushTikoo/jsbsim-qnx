@@ -1,25 +1,29 @@
 # JSBSim on QNX 8.0
 
-- [Overview](#overview)
-- [Quickstart](#quickstart)
-- [Run a flight regression](#run-a-flight-regression)
-- [Try the features](#try-the-features)
-- [Verification](#verification)
-- [QNX technologies and benchmark results](#qnx-technologies-and-benchmark-results)
-- [License](#license)
-
-## Overview
-
 A port of [JSBSim](https://github.com/JSBSim-Team/jsbsim), the open-source
 flight dynamics engine, to **QNX 8.0 x86_64**. Run a flight test, check its
 measurements against a requirement, or connect your own controller process.
 The project builds the JSBSim CLI and static library. JSBSim and the Godot
 viewer both run inside the QNX guest.
 
-![Cessna 172 climbing past Runway 20 during the live JSBSim scenario on QNX](docs/media/runway-climb.jpg)
+![Cessna 172 climbing past Runway 20 during the live JSBSim scenario on QNX](docs/media/runway-cover-3-2.jpg)
 
 *Live Runway 20 scenario captured on QNX 8.0 in QEMU.*
 [Takeoff and landing](docs/flight-demo.md#watch-a-runway-flight)
+
+**Can a flight pass while the controller misses its deadline?** In a
+controlled QEMU workload, the flight state matched across all six timing
+trials. With fixed server priority, **5 of 1,800** replies arrived late.
+With QNX priority inheritance, **0 of 1,800** did.
+
+[Quickstart](#quickstart) · [Recorded evidence and replay](docs/evidence/README.md) ·
+[QNX tutorial](docs/tutorial-priority-inheritance.md) · [Controller protocol](docs/controller-protocol.md)
+
+- [Run a flight regression](#run-a-flight-regression)
+- [Try the features](#try-the-features)
+- [Verification](#verification)
+- [QNX technologies and benchmark results](#qnx-technologies-and-benchmark-results)
+- [License](#license)
 
 ## Quickstart
 
@@ -59,7 +63,9 @@ missing Godot, install `godot-templates` on QNX for the desktop demo.
 
 Can the C172 still climb at 16 seconds after a throttle reduction? Run
 `./quickstart.sh --verify` to compare two scenarios against the same
-requirement, **climb rate above 0 at 16 s**.
+requirement, **climb rate above 0 at 16 s**. The reduced-throttle case
+first recorded a descent at 13.1 s. At 16 s it was still above its
+altitude at the throttle change. [Climb-rate comparison](docs/media/climb-comparison-3-2.png)
 
 | Scenario | Measured climb rate | Verdict |
 | --- | ---: | --- |
@@ -80,7 +86,7 @@ run its own QNX controller process and check the recorded response.
 | Watch a full flight | In the launcher, select **Runway 20 takeoff and landing** → **Run live**. Press **V** to switch cameras. |
 | Fly manually | `./quickstart.sh --manual` or choose **Start manual flight**. Press **H** for controls. |
 | Import a flight and set requirements | Use **Import XML…** and **Requirements XML…** for guest files, then **Run live** or **Run for logs**. [Scenario and requirements guide](docs/flight-demo.md) |
-| Check the port and sample controller over SSH | `./quickstart.sh --verify` runs the upstream flight, runway flight, baseline pass, expected reduced-throttle failure, invalid XML check, and separate controller. Godot is optional for this mode. |
+| Check the port and sample controller over SSH | `./quickstart.sh --verify` runs the upstream flight, runway flight, baseline pass, expected reduced-throttle failure, invalid XML check, separate controller, and protocol rejection and disconnect tests. Godot is optional for this mode. |
 | Measure QNX priority inheritance | `./quickstart.sh --benchmark` prints the latency comparison and checks that the two modes produce the same flight state. |
 | Run all timing comparisons | `./quickstart.sh --benchmark all` also compares native messages with UDP and timer pulses with sleep. Allow about three minutes for the trials. |
 | Capture kernel traces | `./quickstart.sh --benchmark trace-priority` requires an instrumented QNX guest with access to `sudo -n tracelogger`. [Latency and trace guide](docs/qnx-latency.md) |
