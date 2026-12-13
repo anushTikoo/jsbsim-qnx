@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<requirements>
+  <check metric="climb_ft_s" at="16" op="gt" value="0"/>
+</requirements>

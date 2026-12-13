@@ -16,8 +16,8 @@ All three participants were pinned to guest CPU 1 using FIFO scheduling.
 The server's base priority was 12, the contender's was 16, and the controller's
 was 20. Immediately before each request the controller released the contender's
 six-millisecond elapsed-time busy loop. Both modes executed the same 120 Hz C172
-sequence. The comparison changed the native channel's `_NTO_CHF_FIXED_PRIORITY`
-flag. [QNX priority inheritance](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.sys_arch/topic/ipc_Priority_inheritance_messages.html)
+sequence. QNX message-driven priority inheritance is enabled by default. The fixed
+mode suppresses it with `_NTO_CHF_FIXED_PRIORITY`. [QNX priority inheritance](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.sys_arch/topic/ipc_Priority_inheritance_messages.html)
 
 Each condition ran three paired six-second trials with alternating order.
 The first second of each trial was excluded from the timing statistics.
@@ -34,6 +34,15 @@ Per-pair p99 release-to-reply values in ms were 7.679 to 2.109,
 7.821 to 2.758, and 7.548 to 1.671. Under this synchronized load, inheritance
 reduced the pooled median round trip by 96.5%, p99 round trip by 91.5%,
 and p99 release-to-reply time by 71.8%.
+
+
+All five original misses had round trips shorter than the 8.333 ms
+budget. At trial 3, step 345, **2.717 ms before send** and **6.203 ms
+round trip** totaled **8.920 ms from scheduled release**. The controller
+had already used part of its budget before sending the request.
+[Raw trials and host-only analysis](evidence/README.md)
+
+![Original benchmark p99 round trip and a missed update broken into before-send and exchange time](media/priority-benchmark-3-2.png)
 
 The separate three-second wide traces captured all 360 dispatch, reply
 and load markers per mode on CPU 1. The load marker preceded every reply

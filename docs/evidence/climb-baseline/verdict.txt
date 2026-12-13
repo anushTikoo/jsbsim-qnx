@@ -1,0 +1,2 @@
+PASS — 1 of 1 requirements passed.
+PASS | climb_ft_s at 16 s: 9.22943155 (required > 0)

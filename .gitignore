@@ -2,3 +2,5 @@
 /jsbsim-upstream/
 /demo/viewer/.godot/
 /.agents/
+
+__pycache__/

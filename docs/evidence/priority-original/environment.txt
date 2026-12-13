@@ -1,0 +1,12 @@
+QNX qnxqemu 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+Experiment: priority
+Seconds per trial: 6
+Guest CPU: 1
+SCHED_FIFO priorities: server 12, load 16, client 20
+Medium load: 6 ms elapsed-time busy loop per request
+Header size=0x000000f0, Total Size=0x000009d0, Version=2.0, #Cpu=4, Type=4352
+Section:cpuinfo offset:0x000001f8 size:0x00000080 elsize:0x00000020
+  0) cpu:000802ae flg:00000000c0d7ffff spd:2112 hwid:0000000000000000 cache i/d:255/255 name:161
+  1) cpu:000802ae flg:00000000c0d7ffff spd:2112 hwid:0000000000000001 cache i/d:255/255 name:161
+  2) cpu:000802ae flg:00000000c0d7ffff spd:2112 hwid:0000000000000002 cache i/d:255/255 name:161
+  3) cpu:000802ae flg:00000000c0d7ffff spd:2112 hwid:0000000000000003 cache i/d:255/255 name:161

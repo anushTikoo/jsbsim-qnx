@@ -1,0 +1,2 @@
+FAIL — 0 of 1 requirements passed.
+FAIL | climb_ft_s at 16 s: -8.644311415 (required > 0)

@@ -1,0 +1,6 @@
+Initial airspeed 80.00 kt
+Step 1440 | 12.000 s | 79.84 kt | 488.58 ft MSL | roll 0.25° | pitch 6.75°
+Acknowledged steps: 1440
+PASS — 2 of 2 requirements passed.
+PASS | airspeed_kt at 7.675 s: 79.56476662 (required >= 76 throughout 7–12 s)
+PASS | airspeed_kt at 12 s: 79.83648457 (required <= 84 throughout 7–12 s)

@@ -1,0 +1,24 @@
+# From a clean source checkout with an empty build cache.
+# Relevant build and test output, with local paths omitted.
+Toolchain:  gcc	Version:  12.2.0
+Guest: QNX 8.0.0 x86_64
+OK upstream C172 flight produced 2,001 samples through 200 s.
+Complete — Measurements recorded through 55 s.
+OK runway matched the expected exit 0.
+OK runway: liftoff 24.15 s, peak 78.87 ft AGL, touchdown 39.20 s, stop 48.65 s.
+PASS — 1 of 1 requirements passed.
+PASS | climb_ft_s at 16 s: 9.22943155 (required > 0)
+OK baseline matched the expected exit 0.
+FAIL — 0 of 1 requirements passed.
+FAIL | climb_ft_s at 16 s: -8.644311415 (required > 0)
+OK reduced-throttle matched the expected exit 3.
+XML parse error: no element found
+OK malformed XML was rejected.
+Initial airspeed 80.00 kt
+Step 1440 | 12.000 s | 79.39 kt | 481.23 ft MSL | roll 0.16° | pitch 6.33°
+PASS — 2 of 2 requirements passed.
+PASS | airspeed_kt at 7.341666667 s: 78.94084068 (required >= 76 throughout 7–12 s)
+PASS | airspeed_kt at 12 s: 79.39140691 (required <= 84 throughout 7–12 s)
+OK controller rejected invalid requests without advancing the flight.
+OK controller disconnect preserved the initial state and last completed step.
+PASS all headless flight and controller checks.

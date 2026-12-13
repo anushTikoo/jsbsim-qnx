@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSBSim on QNX · Recorded results</title>
+<link rel="stylesheet" href="replay.css">
+<script src="replay.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">JSBSim on QNX 8.0</p>
+    <h1>Inspect the recorded runs</h1>
+    <p>These measurements came from a QNX guest. The simulations ran before this replay.</p>
+  </header>
+  <p id="error" role="alert" hidden></p>
+  <section aria-labelledby="climb-title">
+    <div class="split">
+      <div>
+        <h2 id="climb-title">C172 climb regression</h2>
+        <p>Throttle is reduced at 8&nbsp;s. The requirement checks for a positive climb rate at 16&nbsp;s.</p>
+      </div>
+      <button id="check" disabled>Jump to 16 s</button>
+    </div>
+    <canvas id="climb" width="1120" height="430" role="img"
+      aria-label="Baseline and reduced-throttle climb rate over time. The exact readings appear below."></canvas>
+    <label for="sample">Simulated time <output id="time" for="sample"></output></label>
+    <input type="range" id="sample" min="0" step="1" value="0" disabled>
+    <div class="stats">
+      <div><span>Baseline</span><strong id="baseline"></strong><small id="baseline-agl"></small></div>
+      <div><span>Reduced throttle</span><strong id="reduced"></strong><small id="reduced-agl"></small></div>
+    </div>
+  </section>
+  <section aria-labelledby="timing-title">
+    <h2 id="timing-title">What made a reply late?</h2>
+    <p>Original 120 Hz timing trials under CPU contention. Five fixed-priority replies missed the 8.333 ms budget. All 1,800 replies with inheritance arrived on time.</p>
+    <label for="miss">Inspect a fixed-priority miss</label>
+    <select id="miss" disabled></select>
+    <div class="stats timing">
+      <div><span>Before send</span><strong id="wake"></strong></div>
+      <div><span>Round trip</span><strong id="exchange"></strong></div>
+      <div><span>Release to reply</span><strong id="reply"></strong></div>
+    </div>
+    <p>Round trip starts at send. The deadline starts at the scheduled release.</p>
+  </section>
+  <footer><a href="README.md">Data and reproduction commands</a></footer>
+</main>
+</body>
+</html>

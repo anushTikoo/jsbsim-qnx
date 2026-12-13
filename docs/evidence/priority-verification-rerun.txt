@@ -1,0 +1,5 @@
+Load      Mode            Samples   RTT p50   RTT p99   Wake p50   Wake p99   Reply p99  Late replies
+loaded    Fixed priority     1800     6.173     6.643      0.540      1.094       7.542      1 ( 0.06%)
+loaded    Inheritance        1800     0.198     0.738      0.692      1.249       1.874      0 ( 0.00%)
+Times in milliseconds. The first second of each trial is excluded from timing.
+All recorded aircraft state fields match exactly across the 6 trials.

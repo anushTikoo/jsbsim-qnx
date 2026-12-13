@@ -22,13 +22,20 @@ The same scenario and source revision built natively on Fedora with GCC 16.2.1 p
 
 These results cover the C172 scenario defined in `scripts/c1723.xml`.
 
+The CLI also ran the unchanged upstream v1.3.3 orbit check on QNX and
+Fedora. Both matched the reference's 11 sample times through 10,000 s and
+115 columns. The maximum absolute numeric difference from the upstream
+reference was about 1.0012e-8 on each platform, within the upstream
+check's 1e-5 tolerance.
+[Archived orbit CSVs and verification command](evidence/README.md)
+
 ## Flight verdict and controller
 
 | QNX run | Observed result |
 | --- | --- |
 | C172 climb baseline at 16 s | +553.8 ft/min, PASS, exit 0 |
 | C172 reduced-throttle climb at 16 s | −518.7 ft/min, FAIL, exit 3 |
-| Runway takeoff and landing | Measurements through 55 s, exit 0 |
+| Runway takeoff and landing | Liftoff at 24.15 s, peak 78.87 ft AGL, main-wheel touchdown at 39.20 s, sustained stop from 48.65 s, exit 0 |
 | Native QNX launcher | Showed PASS and FAIL from the headless buttons, showed the same baseline PASS after live 3D flight, and reported Incomplete when Esc closed a running flight |
 | Separate controller | Opened at step 0 and used its own flight-control loop for 1,440 acknowledged steps over 12 simulated seconds. It finished at 79.39 kt and 481.23 ft MSL |
 | Controller protocol rejections | Short packet, short reply buffer, wrong version, step before open, repeated or skipped step, NaN control input, out-of-range input and rival client all rejected. Two accepted commands advanced exactly two steps |
@@ -46,6 +53,7 @@ Guest: QNX 8.0.0 x86_64
 OK upstream C172 flight produced 2,001 samples through 200 s.
 Complete — Measurements recorded through 55 s.
 OK runway matched the expected exit 0.
+OK runway: liftoff 24.15 s, peak 78.87 ft AGL, touchdown 39.20 s, stop 48.65 s.
 PASS — 1 of 1 requirements passed.
 PASS | climb_ft_s at 16 s: 9.22943155 (required > 0)
 OK baseline matched the expected exit 0.
@@ -60,6 +68,8 @@ Step 1440 | 12.000 s | 79.39 kt | 481.23 ft MSL | roll 0.16° | pitch 6.33°
 PASS — 2 of 2 requirements passed.
 PASS | airspeed_kt at 7.341666667 s: 78.94084068 (required >= 76 throughout 7–12 s)
 PASS | airspeed_kt at 12 s: 79.39140691 (required <= 84 throughout 7–12 s)
+OK controller rejected invalid requests without advancing the flight.
+OK controller disconnect preserved the initial state and last completed step.
 PASS all headless flight and controller checks.
 ```
 
@@ -82,4 +92,11 @@ PASS | airspeed_kt at 7.675 s: 79.56476662 (required >= 76 throughout 7–12 s)
 PASS | airspeed_kt at 12 s: 79.83648457 (required <= 84 throughout 7–12 s)
 ```
 
+A further run compared two external clients against the same requirement.
+The client targeting 70 kt completed all 1,440 steps but dipped below 76 kt
+and failed with exit 3. The client targeting 81 kt passed with exit 0.
+[Recorded results](evidence/controller-target-comparison.txt)
+
 [QNX latency benchmarks and scheduler traces](qnx-latency.md)
+
+[Archived flight and timing data, verification output, and interactive replay](evidence/README.md)
