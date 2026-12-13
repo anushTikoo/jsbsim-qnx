@@ -7,4 +7,6 @@ deadlines in a recorded QNX benchmark.
 
 [Open the interactive replay of recorded QNX experiments](evidence/replay.html)
 
+[Follow the guided codelab](codelab.html)
+
 [Source code and quickstart](https://github.com/anushTikoo/jsbsim-qnx#quickstart)

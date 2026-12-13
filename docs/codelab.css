@@ -1,0 +1,93 @@
+:root {
+  color-scheme: light;
+  font: 100%/1.65 system-ui, sans-serif;
+  color: #1c2c38;
+  background: #f8fafb;
+  --line: #cfdae2;
+  --link: #145d79;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--link); text-underline-offset: .18em; }
+:focus-visible { outline: 3px solid #267ba0; outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem 1.4rem;
+  padding: 1rem clamp(1rem, 5vw, 4rem);
+  background: #102a3a;
+}
+
+.site-header a { color: #eef8ff; }
+
+.layout {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 49rem);
+  gap: clamp(1.5rem, 5vw, 4rem);
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+nav[aria-label="Codelab sections"] {
+  position: sticky;
+  top: 1rem;
+  align-self: start;
+  display: grid;
+  gap: .2rem;
+}
+
+nav a { padding: .4rem .65rem; border-radius: .35rem; }
+nav a[aria-current] { background: #dcecf3; font-weight: 650; }
+h1, h2 { line-height: 1.16; color: #102a3a; }
+h1 { font-size: clamp(2rem, 5vw, 3.6rem); margin: 0 0 1rem; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+section { border-top: 1px solid var(--line); margin-top: 1.8rem; }
+section img { display: block; max-width: 100%; height: auto; border-radius: .4rem; }
+
+pre {
+  overflow: auto;
+  padding: 1rem;
+  margin: 0;
+  color: #edfbff;
+  background: #102a3a;
+  border-radius: .4rem;
+}
+
+code { font: .9em/1.6 ui-monospace, monospace; overflow-wrap: anywhere; }
+:not(pre) > code { background: #e7eef3; padding: .06em .25em; }
+details, th, td { border: 1px solid var(--line); padding: .65rem; }
+details { margin: .6rem 0; border-radius: .4rem; background: #fff; }
+summary { cursor: pointer; font-weight: 650; }
+table { border-collapse: collapse; width: 100%; }
+td, th { text-align: left; vertical-align: top; }
+th { background: #e7eef3; }
+
+.lesson-actions, .command-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  margin: .8rem 0;
+}
+
+.command-actions { justify-content: flex-end; align-items: center; }
+button {
+  font: inherit;
+  color: var(--link);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  padding: .2rem .65rem;
+  cursor: pointer;
+}
+
+iframe { width: 100%; height: 38rem; border: 1px solid var(--line); }
+
+@media (max-width: 46rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  nav[aria-label="Codelab sections"] { position: static; }
+}
