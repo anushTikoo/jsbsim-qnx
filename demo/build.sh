@@ -45,6 +45,7 @@ for helper in check-scenario pilot ipc-benchmark controller; do
     compile_helper "$helper" "$library" -lsocket -lm
 done
 compile_helper controller-client
+compile_helper controller-protocol-test
 git -C "$upstream" rev-parse HEAD > "$stage/bundle/flight/jsbsim-revision.txt"
 cp -R "$upstream/aircraft/c172x" "$stage/bundle/flight/aircraft/"
 cp "$upstream/engine/"{eng_io320,prop_75in2f}.xml "$stage/bundle/flight/engine/"
@@ -63,6 +64,7 @@ cp "$repo/demo/viewer/project.godot" "$repo/demo/viewer/"*.gd "$repo/demo/viewer
 mkdir "$stage/bundle/viewer/textures"
 cp "$repo/demo/viewer/textures/"*.jpg "$repo/demo/viewer/textures/"*.png "$stage/bundle/viewer/textures/"
 cp "$repo/demo/"{run,benchmark,verify}.sh "$stage/bundle/"
+cp "$repo/demo/flight/verify-runway.awk" "$stage/bundle/flight/"
 chmod +x "$stage/bundle/run.sh"
 
 tar --mtime=@0 -C "$stage/bundle" -czf "$stage/demo.tar.gz" .

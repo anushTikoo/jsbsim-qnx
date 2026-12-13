@@ -35,7 +35,7 @@ mkdir results/upstream
 printf 'OK upstream C172 flight produced 2,001 samples through 200 s.\n'
 
 check_scenario runway 0 --scenario flight/scripts/runway.xml
-test -s results/runway/runway.csv
+awk -f flight/verify-runway.awk results/runway/runway.csv
 check_scenario baseline 0 --scenario flight/scripts/climb-baseline.xml \
     --requirements flight/requirements/climb.xml
 check_scenario reduced-throttle 3 --scenario flight/scripts/climb.xml \
@@ -50,8 +50,7 @@ if [ "$status" -ne 2 ]; then
 fi
 printf 'OK malformed XML was rejected.\n'
 
-flight/JSBSim-controller flight results/controller > results/endpoint.txt 2> results/service.log &
-server=$!
+server=
 cleanup() {
     if [ -n "$server" ]; then
         kill "$server" 2>/dev/null || :
@@ -60,25 +59,52 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
-for attempt in 1 2 3 4 5; do
-    if [ -s results/endpoint.txt ]; then break; fi
-    sleep 1
-done
-if ! read -r endpoint channel < results/endpoint.txt; then
-    printf 'FAIL the controller service did not start. See results/service.log.\n' >&2
-    exit 1
-fi
+start_controller() {
+    name=$1
+    flight/JSBSim-controller flight "results/$name" \
+        > "results/$name.endpoint" 2> "results/$name.service.log" &
+    server=$!
+    for attempt in 1 2 3 4 5; do
+        if [ -s "results/$name.endpoint" ]; then break; fi
+        sleep 1
+    done
+    if ! read -r endpoint channel < "results/$name.endpoint"; then
+        printf 'FAIL controller service failed to start. See results/%s.service.log.\n' "$name" >&2
+        exit 1
+    fi
+}
+
+finish_controller() {
+    expected=$1
+    status=0
+    wait "$server" || status=$?
+    server=
+    if [ "$status" -ne "$expected" ]; then
+        printf 'FAIL controller service exited %s, expected %s. See results/%s.service.log.\n' \
+            "$status" "$expected" "$name" >&2
+        exit 1
+    fi
+}
+
+start_controller controller
 flight/JSBSim-controller-client "$endpoint" "$channel" 1440 > results/client.log 2>&1
-if wait "$server"; then
-    server=
-else
-    server=
-    printf 'FAIL the controller service did not close cleanly. See results/service.log.\n' >&2
-    exit 1
-fi
+finish_controller 0
 test "$(cat results/controller/closed-step.txt)" = 1440
 cat results/client.log
 flight/JSBSim-check-scenario --requirements controller flight/requirements/controller.xml \
     results/controller > results/controller/verdict.txt
 cat results/controller/verdict.txt
+start_controller protocol
+flight/JSBSim-controller-protocol-test "$endpoint" "$channel"
+finish_controller 0
+test "$(cat results/protocol/closed-step.txt)" = 2
+awk -F, 'NR > 1 && $1 != NR-2 {wrong=1} END {exit (wrong || NR != 4)}' results/protocol/controller.csv
+
+start_controller disconnect
+flight/JSBSim-controller-protocol-test "$endpoint" "$channel" --disconnect
+finish_controller 1
+test ! -e results/disconnect/closed-step.txt
+awk -F, 'NR > 1 && $1 != NR-2 {wrong=1} END {exit (wrong || NR != 3)}' results/disconnect/controller.csv
+grep -q 'Controller disconnected after step 1' results/disconnect.service.log
+printf 'OK controller disconnect preserved the initial state and last completed step.\n'
 printf 'PASS all headless flight and controller checks.\n'
