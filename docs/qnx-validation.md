@@ -29,6 +29,9 @@ reference was about 1.0012e-8 on each platform, within the upstream
 check's 1e-5 tolerance.
 [Archived orbit CSVs and verification command](evidence/README.md)
 
+The separate upstream portability branch passed 17 of 21 C++ suite
+executables on QNX. [Method, passing suites and numerical failures](upstream-validation.md)
+
 ## Flight verdict and controller
 
 | QNX run | Observed result |

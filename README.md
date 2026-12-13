@@ -105,6 +105,9 @@ Tested on **QNX 8.0.0 x86_64 in QEMU**, built with **QNX SDP 8.0.6** and
 **QNX GCC 12.2.0**. Three runs of the upstream C172 scenario produced
 byte-identical CSVs with 2,001 samples. The separate controller completed
 **1,440 steps** over 12 simulated seconds and passed both airspeed checks.
+The QNX build also passed JSBSim's unchanged **10,000-second orbital
+reference case**. The maximum difference across 115 output columns was
+about **1.0 × 10⁻⁸**, within the upstream tolerance of **1 × 10⁻⁵**.
 [Captured QNX output and validation results](docs/qnx-validation.md#captured-verification-output)
 
 ## QNX technologies and benchmark results
