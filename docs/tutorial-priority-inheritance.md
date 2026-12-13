@@ -6,6 +6,8 @@ QNX scheduling evidence to explain a deadline miss. Budget approximately
 30 minutes once the SDK and guest are ready. The opening exercise takes
 about two minutes and works in any browser.
 
+[Open the guided codelab](https://anushtikoo.github.io/jsbsim-qnx/codelab.html)
+
 ## 0. Find a missed deadline in your browser
 
 [Open the replay of the recorded QNX experiments](https://anushtikoo.github.io/jsbsim-qnx/evidence/replay.html).
@@ -16,12 +18,10 @@ Check **Before send** before opening the answer.
 
 <details>
 <summary>Check your answer</summary>
-
-The controller had already used **2.717 ms** before sending. The reply
-arrived **8.920 ms** after the scheduled release, about **0.587 ms late**.
+<p>The controller had already used <strong>2.717 ms</strong> before sending. The reply
+arrived <strong>8.920 ms</strong> after the scheduled release, about <strong>0.587 ms late</strong>.
 The round trip measures the exchange. The deadline includes the time
-before sending, too.
-
+before sending, too.</p>
 </details>
 
 Try the other four misses. Does each round trip fit the budget?
@@ -187,28 +187,22 @@ instrumented run to explain the execution order.
 
 <details>
 <summary>Can flight-state checks pass while a deadline check fails?</summary>
-
-Yes. Every accepted command advances the same simulated timestep.
+<p>Yes. Every accepted command advances the same simulated timestep.
 Scheduling can delay a correct reply past the budget without changing
-the recorded state.
-
+the recorded state.</p>
 </details>
 
 <details>
 <summary>Why was priority inheritance relevant here?</summary>
-
-Once the client blocked, the P16 contender could run ahead of the
+<p>Once the client blocked, the P16 contender could run ahead of the
 fixed P12 server. On the default channel, the server could run at P20
 while handling the request, so it could reply before the contender ran.
-Use the trace to check whether that order occurred in your run.
-
+Use the trace to check whether that order occurred in your run.</p>
 </details>
 
 <details>
 <summary>Which clock interval would you report to a controller developer?</summary>
-
-Use scheduled release to reply for the deadline check. Also report the
+<p>Use scheduled release to reply for the deadline check. Also report the
 round trip to help distinguish pre-send delay from the time spent waiting
-for the exchange.
-
+for the exchange.</p>
 </details>

@@ -19,7 +19,7 @@ layout: null
     <nav aria-label="Codelab sections"></nav>
     <main id="lesson">
       {% capture lesson %}{% include_relative tutorial-priority-inheritance.md %}{% endcapture %}
-      {{ lesson | markdownify }}
+      {{ lesson | remove: "[Open the guided codelab](https://anushtikoo.github.io/jsbsim-qnx/codelab.html)" | markdownify }}
     </main>
   </div>
 </body>
