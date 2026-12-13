@@ -1,0 +1,11 @@
+Selected CPU 1 records for step 100. Source: original inheritance .kev capture.
+Clock shown as seconds.milliseconds.microseconds.
+t:2.080.195us CPU:1 USREVENT:EVENT:700  STR:"d", d0:0x00000064 d1:0x00acf028
+t:2.080.203us CPU:1 THREAD:THREADY  pid:11329574 tid:2 priority:16 policy:1
+t:2.080.214us CPU:1 THREAD:THREPLY  pid:11333672 tid:1 priority:20 policy:1
+t:2.080.215us CPU:1 THREAD:THRUNNING  pid:11329574 tid:1 priority:20 policy:1
+t:2.080.459us CPU:1 THREAD:THREADY  pid:11333672 tid:1 priority:20 policy:1
+t:2.080.463us CPU:1 THREAD:THRUNNING  pid:11333672 tid:1 priority:20 policy:1
+t:2.080.467us CPU:1 USREVENT:EVENT:701  STR:"d", d0:0x00000064 d1:0x00acf028
+t:2.080.476us CPU:1 THREAD:THRUNNING  pid:11329574 tid:2 priority:16 policy:1
+t:2.080.480us CPU:1 USREVENT:EVENT:703  STR:"d", d0:0x00000064 d1:0x00ace026

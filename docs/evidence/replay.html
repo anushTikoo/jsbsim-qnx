@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JSBSim on QNX · Recorded results</title>
 <link rel="stylesheet" href="replay.css">
-<script src="replay.js" defer></script>
+<script type="module" src="replay.js"></script>
 </head>
 <body>
 <main>
@@ -35,8 +35,20 @@
   <section aria-labelledby="timing-title">
     <h2 id="timing-title">What made a reply late?</h2>
     <p>Original 120 Hz timing trials under CPU contention. Five fixed-priority replies missed the 8.333 ms budget. All 1,800 replies with inheritance arrived on time.</p>
-    <label for="miss">Inspect a fixed-priority miss</label>
-    <select id="miss" disabled></select>
+    <div class="filters">
+      <label>Mode <select id="mode" disabled>
+        <option value="fixed">Fixed priority</option>
+        <option value="inherit">Inheritance</option>
+      </select></label>
+      <label>Samples <select id="scope" disabled>
+        <option value="late">Deadline misses</option>
+        <option value="1">All timed samples in trial 1</option>
+        <option value="2">All timed samples in trial 2</option>
+        <option value="3">All timed samples in trial 3</option>
+      </select></label>
+      <label>Request <select id="miss" disabled></select></label>
+    </div>
+    <p id="timing-verdict" role="status"></p>
     <div class="stats timing">
       <div><span>Before send</span><strong id="wake"></strong></div>
       <div><span>Round trip</span><strong id="exchange"></strong></div>

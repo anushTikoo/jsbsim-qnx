@@ -26,6 +26,8 @@ def load_trial(path, expected_steps):
         state = []
         timing = []
         for i, row in enumerate(reader):
+            if None in row or any(value is None for value in row.values()):
+                raise ValueError(f"{path}: invalid CSV row at step {i}")
             sample = tuple(row[key] for key in STATE)
             if int(sample[0]) != i or not all(math.isfinite(float(x)) for x in sample[1:]):
                 raise ValueError(f"{path}: invalid state at step {i}")

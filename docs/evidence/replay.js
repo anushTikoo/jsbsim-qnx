@@ -1,17 +1,8 @@
-'use strict';
+import {readCSV as csv} from './csv.mjs';
+import {assess, loadArchive} from '../codelab-data.mjs';
 
 const byId = (id) => document.getElementById(id);
-const periodNs = 1e9 / 120;
 const strike = 16;
-
-async function csv(path) {
-  const result = await fetch(path);
-  if (!result.ok) throw new Error(`Missing data: ${path}`);
-  const [header, ...lines] = (await result.text()).trim().split(/\r?\n/);
-  const keys = header.split(',');
-  return lines.map((line) => Object.fromEntries(
-    line.split(',').map((value, index) => [keys[index], Number(value)])));
-}
 
 function plotClimb(runs, selected) {
   const canvas = byId('climb');
@@ -67,10 +58,10 @@ function plotClimb(runs, selected) {
 }
 
 async function start() {
-  const [baseline, reduced, ...trials] = await Promise.all([
+  const [baseline, reduced, timing] = await Promise.all([
     csv('climb-baseline/measurements.csv'),
     csv('climb-reduced-throttle/measurements.csv'),
-    ...[1, 2, 3].map((trial) => csv(`priority-original/loaded-${trial}-priority-fixed.csv`)),
+    loadArchive('original'),
   ]);
 
   const slider = byId('sample');
@@ -96,21 +87,35 @@ async function start() {
   slider.disabled = byId('check').disabled = false;
   showClimb();
 
-  const misses = trials.flatMap((rows, index) => rows.slice(120)
-    .filter(({completion_ns}) => completion_ns > periodNs)
-    .map((row) => ({...row, trial: index + 1})));
   const select = byId('miss');
-  misses.forEach(({trial, step}, index) => select.add(new Option(`Trial ${trial}, step ${step}`, index)));
-  function showMiss() {
-    const row = misses[Number(select.value)];
+  const mode = byId('mode');
+  const scope = byId('scope');
+  const verdict = byId('timing-verdict');
+  let requests;
+  function showRequest() {
+    const row = requests[select.selectedIndex];
     for (const [field, key] of [['wake', 'dispatch_ns'], ['exchange', 'round_trip_ns'], ['reply', 'completion_ns']]) {
-      byId(field).textContent = `${(row[key] / 1e6).toFixed(3)} ms`;
+      byId(field).textContent = row ? `${(row[key] / 1e6).toFixed(3)} ms` : '—';
     }
+    const late = row && assess([row]).length > 0;
+    verdict.dataset.late = row ? late : '';
+    verdict.textContent = row ? (late ? 'LATE' : 'ON TIME') : 'This mode recorded no missed deadlines.';
   }
-  select.value = misses.findIndex(({trial, step}) => trial === 3 && step === 345);
-  select.disabled = false;
-  select.addEventListener('change', showMiss);
-  showMiss();
+  function showScope() {
+    const timed = timing.timed(mode.value);
+    requests = scope.value === 'late' ? assess(timed) : timed.filter(({trial}) => trial === Number(scope.value));
+    select.replaceChildren(...requests.map(({trial, step}) => new Option(`Trial ${trial}, step ${step}`)));
+    if (scope.value === 'late' && mode.value === 'fixed') {
+      select.selectedIndex = requests.findIndex(({trial, step}) => trial === 3 && step === 345);
+    }
+    select.disabled = !requests.length;
+    showRequest();
+  }
+  mode.disabled = scope.disabled = false;
+  mode.addEventListener('change', showScope);
+  scope.addEventListener('change', showScope);
+  select.addEventListener('change', showRequest);
+  showScope();
 }
 
 start().catch((error) => {

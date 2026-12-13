@@ -1,0 +1,16 @@
+name: Codelab evidence
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  recorded-experiments:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test demo/tools/test_codelab.mjs
+      - run: python3 demo/tools/inspect_evidence.py

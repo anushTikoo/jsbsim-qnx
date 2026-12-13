@@ -41,6 +41,11 @@ trace. Step 100 is annotated in the
 [trace explanation](../qnx-latency.md#step-100-in-the-kernel-trace). Use
 the uninstrumented priority CSVs for latency statistics.
 
+Read the [codelab validation record](tutorial-validation.md) and the decoded
+step-100 [fixed](trace/step-100-fixed.txt) and [inheritance](trace/step-100-inherit.txt)
+scheduler excerpts. The [Python timing gate](../../demo/tools/check_deadlines.py)
+can fail a CI job when valid measurements contain deadline violations.
+
 
 To verify the orbit CSVs, point the same tool at the
 [v1.3.3 upstream reference](https://github.com/JSBSim-Team/jsbsim/blob/v1.3.3/check_cases/orbit/logged_data/BallOut.csv).

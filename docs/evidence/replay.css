@@ -15,9 +15,12 @@ canvas { display: block; width: 100%; height: auto; }
 input { display: block; width: 100%; accent-color: #117269; margin: 0.7rem 0 1.05rem; }
 button, select { font: inherit; color: inherit; padding: 0.45rem 0.8rem; border: 1px solid #6c858e; border-radius: 0.4rem; background: #f7faf9; }
 label { font-weight: 650; }
+.filters { display: flex; flex-wrap: wrap; align-items: start; gap: 0.7rem; margin: 0.75rem 0; }
+.filters select { display: block; max-width: 100%; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0.7rem; margin: 0.8rem 0; }
 .stats > div { display: grid; background: #eff5f4; padding: 0.75rem 1rem; border-radius: 0.4rem; }
 .stats strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 #baseline { color: #117269; }
-#reduced, #reply, #error { color: #a43f28; }
+#reduced, #error, [data-late="true"] { color: #a43f28; }
+[data-late="false"] { color: #117269; }
 a { color: #126363; }

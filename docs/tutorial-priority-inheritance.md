@@ -1,208 +1,296 @@
-# Find a missed deadline with JSBSim and QNX 8.0
+# When the Plane Flies but the Controller Is Late
 
-A flight controller can get the right answer too late. In this lab you
-will run a flight requirement, build a replacement controller, and use
-QNX scheduling evidence to explain a deadline miss. Budget approximately
-30 minutes once the SDK and guest are ready. The opening exercise takes
-about two minutes and works in any browser.
+Investigate controller deadlines with JSBSim on QNX 8.0.
 
 [Open the guided codelab](https://anushtikoo.github.io/jsbsim-qnx/codelab.html)
 
-## 0. Find a missed deadline in your browser
+## 0. Can you spot the missed deadline?
 
-[Open the replay of the recorded QNX experiments](https://anushtikoo.github.io/jsbsim-qnx/evidence/replay.html).
-Under **What made a reply late?**, select **Trial 3, step 345**.
-The controller runs at 120 Hz, so it has 8.333 ms per update. The
-round trip took 6.203 ms. **Did the controller meet its deadline?**
-Check **Before send** before opening the answer.
+A flight controller requests an aircraft update every 8.333 ms. Two requests returned valid aircraft states, and both measured **6.203 ms** from send to reply. Did both replies meet the deadline?
 
-<details>
-<summary>Check your answer</summary>
-<p>The controller had already used <strong>2.717 ms</strong> before sending. The reply
-arrived <strong>8.920 ms</strong> after the scheduled release, about <strong>0.587 ms late</strong>.
-The round trip measures the exchange. The deadline includes the time
-before sending, too.</p>
+<details markdown="1">
+<summary>Paper exercise and solution</summary>
+
+Before looking at the evidence, pick one answer: both, only A, only B, or insufficient information.
+
+Now add the time between scheduled release and send. Request A spent **0.386 ms** and B spent **2.717 ms** before sending. Which meets the deadline?
+
+A completes in 6.589 ms and B completes in 8.920 ms. The RTTs differ by only 109 ns. Both rows come from [fixed-priority trial 3](evidence/priority-original/loaded-3-priority-fixed.csv), steps 644 and 345 respectively. Displayed values are rounded.
 </details>
 
-Try the other four misses. Does each round trip fit the budget?
-In the next exercises, you will reproduce the benchmark and use QNX kernel
-tracing to explain the run order.
+You’ll learn to distinguish simulation time from elapsed time, find the delay that makes a reply late, and use a QNX kernel trace to explain a scheduling decision. Then you’ll write a check you can run in CI.
 
-## 1. Build and establish a flight baseline
+- **Recorded experiments** · About 10–15 minutes in the browser, with no QNX installation.
+- **QNX experiment** · About 30–45 minutes after setup on an x86_64 QNX 8.0 QEMU/KVM guest. Basic command-line and programming experience is enough.
 
-Follow the [quickstart](https://github.com/anushTikoo/jsbsim-qnx#quickstart) to start an x86_64 QNX 8.0
-guest with at least two vCPUs and connect over SSH. Install Python 3 on the
-Linux host for the analysis. The optional trace exercise requires an
-instrumented guest with `sudo -n tracelogger` access. You can use the
-published trace markers for that exercise.
+## 1. Choose the right clock interval
 
-**Linux host, in the repository root**
+The controller is released every 1/120 s. The benchmark measures three intervals on a monotonic clock:
+
+| CSV field | Starts | Ends |
+| --- | --- | --- |
+| `dispatch_ns` | Scheduled release | Request sent |
+| `round_trip_ns` | Request sent | Reply received |
+| `completion_ns` | Scheduled release | Reply received |
+
+Check the invariant `dispatch_ns + round_trip_ns == completion_ns`. Use `completion_ns * 120 > 1_000_000_000` to check the exact period without rounding it to 8.333 ms. A reply at the deadline is on time.
+
+JSBSim advances by one fixed simulation step for each accepted command. Its `time_s` measures aircraft model time. The controller's deadline uses elapsed time even when the recorded flight states agree.
+
+## 2. Make the checker fail correctly
+
+Run the faulty condition against the three original fixed-priority trials. The first 120 rows of each trial are warm-up. Keep exactly 600 timed rows from each 720-row trial.
+
+**Linux host · repository root**
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0, "demo/tools")
+from summarize_ipc import load_trial
+
+root = Path("docs/evidence/priority-original")
+samples = [row for trial in (1, 2, 3)
+           for row in load_trial(root / f"loaded-{trial}-priority-fixed.csv", 720)[1]]
+misses = sum(round_trip_ns * 120 > 1_000_000_000
+             for dispatch_ns, round_trip_ns, completion_ns in samples)
+print(f"{len(samples)} samples, {misses} misses: {'FAIL' if misses else 'PASS'}")
+PY
+```
+
+**Check.** The script prints `1800 samples, 0 misses: PASS`. Substitute one of the three timing fields in the comparison. Compare the updated count and repeat with the inheritance files.
+
+<details markdown="1">
+<summary>Expected counts and percentile explanation</summary>
+
+With `completion_ns`, the original results are 5 misses at fixed priority and 0 with inheritance. The release-to-reply p99 was 7.788 ms at fixed priority, below the budget. Five of 1,800 samples (0.28%) can exceed the deadline while p99 remains below it. A requirement of zero observed misses must check each timed sample.
+</details>
+
+## 3. Run on a QNX guest or inspect the recordings
+
+**Recorded route.** Compare the two configurations on the same workload. Sweep the acceptance threshold and inspect state at an individual step. The original benchmark ran at 120 Hz, and changing a threshold re-evaluates the same observations.
+
+These measurements describe the JSBSim controller and simulation workload under two application scheduling configurations on the documented guest. Results depend on workload, target, and host.
+
+<details markdown="1">
+<summary>Run on your QNX guest</summary>
+
+**What you need.** An x86_64 Linux host with Git, Bash, CMake, Ninja, GNU tar, coreutils, OpenSSH, util-linux and Python 3. Install QNX SDP 8.0 with an appropriate license and start an x86_64 QNX 8.0 guest with at least two virtual CPUs and SSH access. Optional fresh traces require an instrumented kernel and permission to run `tracelogger`. Godot is optional throughout the scheduling investigation.
+
+| Linux host | Connection | QNX guest |
+| --- | --- | --- |
+| QNX SDP, `qcc` / `q++`, Python analysis | SSH and copied CSVs | JSBSim service, benchmark client, competing task |
+
+**Linux host · clone and preflight**
+
+```sh
+git clone https://github.com/anushTikoo/jsbsim-qnx.git
+cd jsbsim-qnx
+export QNX_SSH=qnxuser@GUEST_IP
+ssh "$QNX_SSH" uname -a
+./quickstart.sh --doctor
+```
+
+Expect `Guest: QNX 8.0.0 x86_64` in the doctor's output. If the SDK lives elsewhere, set `QNX_SDP` to its installation directory. For a forwarded port, configure the host alias in OpenSSH or pass `--ssh-port PORT` to quickstart.
+
+**Linux host · repository root**
 
 ```sh
 ./quickstart.sh --verify
-```
-
-Find the local results directory printed at the end. In it,
-`baseline/verdict.txt` should show about **+9.23 ft/s** at 16 s.
-`reduced-throttle/verdict.txt` should show about **−8.64 ft/s** at the same
-time and report an expected failure. Both used a separate
-[requirement file](https://github.com/anushTikoo/jsbsim-qnx/blob/main/demo/flight/requirements/climb.xml).
-
-**Try a variation.** Copy the climb requirement and change its threshold
-from 0 to 10 ft/s. In the deployed guest bundle, run the baseline against
-the stricter threshold. The flight should complete and return exit 3
-because the new requirement fails.
-
-**QNX guest, in the deployed bundle**
-
-```sh
-sed 's/value="0"/value="10"/' flight/requirements/climb.xml > stricter-climb.xml
-sh run.sh --scenario flight/scripts/climb-baseline.xml --headless \
-    --requirements stricter-climb.xml --results stricter-results
-echo "$?"
-```
-
-**Check your result.** The verdict should report the same measured value
-for the baseline flight. Only the requirement changed.
-
-## 2. Drive the simulator from a different process
-
-Follow [Run your own controller](https://github.com/anushTikoo/jsbsim-qnx/blob/main/docs/controller-protocol.md#run-your-own-controller)
-to build the sample client as a separate executable. Change its
-`target_airspeed` from 80 to 81 kt. Keep the service and the 76–84 kt
-requirements unchanged. Run the client for 1,440 commands, then check the
-result from the guest bundle.
-
-**QNX guest, in the deployed bundle**
-
-```sh
-flight/JSBSim-check-scenario --requirements controller \
-    flight/requirements/controller.xml controller-run
-```
-
-Use the results directory you passed to the service if it differs from
-`controller-run`. The archived [81 kt result](evidence/controller-81kt.txt)
-shows an acknowledgement after 12 simulated seconds and two passing
-checks. Each command advances one fixed 1/120-second step. This client is
-driven by replies. The next exercise uses a separate wall-clock-paced
-benchmark.
-
-**Try a variation.** Build a second client targeting 70 kt and run it with
-a fresh service. In the recorded exercise, the lowest airspeed in the
-check window was 74.50 kt. The lower bound failed, with exit 3. The 81 kt
-client passed under the same requirements.
-[Both controller results](evidence/controller-target-comparison.txt)
-
-## 3. Apply contention and measure against a budget
-
-At 120 updates per second, a reply has about 8.333 ms from its scheduled
-release until the next update is due. The benchmark pins the client (FIFO P20), server (P12) and
-competing task (P16) to one guest CPU. The contender is released before
-each send.
-
-The [benchmark source](https://github.com/anushTikoo/jsbsim-qnx/blob/main/demo/flight/ipc-benchmark.cpp)
-passes `fixed ? _NTO_CHF_FIXED_PRIORITY : 0` into `transport.open()`.
-In the native transport, that argument becomes `ChannelCreate(channel_flags)`.
-With flags set to 0, QNX can run the receiver at the sender's priority.
-With `_NTO_CHF_FIXED_PRIORITY`, the server keeps its configured priority.
-The client blocks in `MsgSend()` until the server replies. Both modes
-advance JSBSim by the same fixed timestep for each command.
-[QNX channel flags](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/channelcreate.html)
-
-**Predict the result.** After the P20 controller blocks, who gets the
-CPU first, the P12 server or the P16 competing task? Write down your
-prediction for each mode before running it.
-
-**Linux host, in the repository root**
-
-```sh
 ./quickstart.sh --benchmark
 ```
 
-**Expected output.** Compare the p99 round trip, p99 release-to-reply
-time, and late reply count across the two modes. The published experiment
-recorded 5 late replies with fixed priority and 0 with inheritance, out
-of 1,800 timed updates in each mode. The flight states matched. Your
-timing and miss count will depend on the guest and host load.
+**Expected output · verification**
 
-To check the original and rerun datasets without repeating the benchmark:
-
-```sh
-python3 demo/tools/inspect_evidence.py
+```text
+OK baseline matched the expected exit 0.
+OK reduced-throttle matched the expected exit 3.
+PASS all headless flight and controller checks.
 ```
 
-**Find one miss.** In original fixed-priority trial 3, step 345 took
-2.717 ms before sending and 6.203 ms from send to reply. Add the two to
-get 8.920 ms from scheduled release. The round trip fit the budget.
-The elapsed time from release exceeded it. Read
-[the underlying samples](https://github.com/anushTikoo/jsbsim-qnx/tree/main/docs/evidence/priority-original) and compare the
-`dispatch_ns`, `round_trip_ns`, and `completion_ns` columns for this row.
+The reduced-throttle failure is intentional. Save the **QNX demo directory** from verification for the optional controller exercise. Save **Results on this host** from the benchmark and use its `priority` subdirectory for the regression check. Each command creates a fresh bundle on the guest and a fresh run directory under `build/quickstart` on Linux.
 
-## 4. Confirm the run order
+Verify that the benchmark reports 1,800 timed updates per mode and matching flight state. Compare the miss counts and the long tail. A run with zero misses in both modes can still show different timing distributions.
+</details>
 
-On an instrumented guest, capture a separate trace.
+## 4. Predict which thread runs
 
-**Linux host, with the guest running**
+Three threads share guest CPU 1: the P20 controller, the P16 competing task, and the P12 JSBSim server. They use FIFO scheduling, with larger values denoting higher priority. The competing task is released for each request and uses a six-millisecond elapsed-time busy loop. The controller calls `MsgSend()` and blocks.
+
+**Predict.** Which thread runs first after the controller blocks in each configuration?
+
+<details markdown="1">
+<summary>Compare the two configurations</summary>
+
+| Channel | First after controller blocks | Then |
+| --- | --- | --- |
+| Fixed priority | Competing task at P16 | JSBSim server at P12 handles the request |
+| Default | JSBSim server handles the request at P20 | Competing task at P16 |
+
+The [benchmark implementation](https://github.com/anushTikoo/jsbsim-qnx/blob/main/demo/flight/ipc-benchmark.cpp#L389-L443) calls `transport.open(fixed ? _NTO_CHF_FIXED_PRIORITY : 0)`. The transport passes the flags to `ChannelCreate()`. QNX enables message-driven inheritance on an ordinary channel. The flag suppresses it for that channel. [QNX message-driven priority inheritance](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.sys_arch/topic/ipc_Priority_inheritance_messages.html)
+</details>
+
+**Apply it.** A high-priority loop calls a logging service that compresses large writes. Should the compression run at the caller's priority? Consider replying after bounded work and doing the diagnostic processing on a separate worker.
+
+## 5. Read the kernel trace
+
+Use the recorded markers first. At step 100, predict which marker follows dispatch: the reply or the competing task. Then compare both modes and try another step.
+
+| Trace event | Meaning |
+| --- | --- |
+| 700 | Controller dispatch marker |
+| 701 | Controller received the reply |
+| 703 | Competing task logged its marker |
+| THREADY | Thread is eligible to execute |
+| THRUNNING | Scheduler selected the thread |
+| THREPLY | Client is waiting for the reply |
+
+**Recorded route.** Use the [fixed](evidence/trace/fixed.csv) and [inheritance](evidence/trace/inherit.csv) marker CSVs and the [fixed](evidence/trace/step-100-fixed.txt) and [inheritance](evidence/trace/step-100-inherit.txt) step-100 scheduler excerpts. The latter come from the full kernel trace.
+
+<details markdown="1">
+<summary>Capture and decode on QNX</summary>
+
+**Linux host · repository root, with an instrumented guest running**
 
 ```sh
 ./quickstart.sh --benchmark trace-priority
 ```
 
-Follow the [trace decoding instructions](https://github.com/anushTikoo/jsbsim-qnx/blob/main/docs/qnx-latency.md#trace-a-late-flight-step).
-Find events 700 (dispatch), 701 (reply) and 703 (competing task) for step 100
-on CPU 1. Use the [archived markers](https://github.com/anushTikoo/jsbsim-qnx/tree/main/docs/evidence/trace) if tracing is
-unavailable. With fixed priority, the competing task marker comes first.
-With inheritance, the reply marker comes first. Compare all 360 requests
-in each trace with the evidence script. The archived trace showed the
-reply first in 360 of 360 steps with inheritance and 0 of 360 with
-fixed priority.
+**Linux host · use the results path from this trace run**
 
-![Kernel trace at step 100. The competing task precedes the reply with fixed priority. With inheritance, the reply precedes the competing task.](media/qnx-controller-reply-timing.png)
+```sh
+source "${QNX_SDP:-$HOME/qnx800}/qnxsdp-env.sh"
+TRACE_DIR="/path/to/printed/results/trace-priority"
+for mode in fixed inherit; do
+    "$QNX_HOST/usr/bin/traceprinter" -n -p 't:%t CPU:%C %Z:%z ' \
+        -f "$TRACE_DIR/priority-$mode.kev" -o "$TRACE_DIR/priority-$mode.txt"
+    grep 'CPU:1 .*EVENT:70[013] .*d0:0x00000064' "$TRACE_DIR/priority-$mode.txt"
+done
+```
 
-The dynamics run at a fixed simulated timestep on each accepted command,
-so seconds spent waiting for CPU time and seconds advanced in the model
-are separate quantities. The benchmark checks that every stored flight
-state agrees. The deadline calculation checks when a controller actually
-received it.
+`0x00000064` is decimal step 100. Inspect the scheduler transitions between these markers.
+</details>
 
-**Try another variation.** From an unpacked guest bundle, run
-`sh benchmark.sh priority-longer 12 4 priority` and compare the new
-distribution and miss count. Report the sample count and guest setup
-with the result. Use untraced trials for latency and the separate
-instrumented run to explain the execution order.
+<details markdown="1">
+<summary>Check the recorded order</summary>
 
+| Relative to dispatch at step 100 | Fixed priority | Inheritance |
+| --- | --- | --- |
+| Competing thread starts running | 9 µs | 281 µs |
+| App logs marker 703 | 15 µs | 285 µs |
+| JSBSim starts running | 6,025 µs | 20 µs at P20 |
+| App logs reply marker | 6,258 µs | 272 µs |
 
-## 5. Troubleshoot
+The scheduler and application log different events. The competing thread can start running before it emits marker 703. The reply precedes marker 703 in 0/360 fixed steps and 360/360 inheritance steps. This separate three-second instrumented experiment illustrates the scheduling mechanism. The uninstrumented trials provide the deadline counts.
+</details>
 
-| Symptom | Check |
+## 6. Turn the finding into a regression check
+
+The checker validates headers, sample counts, consecutive steps, finite aircraft states and the timing invariant. It skips one second in each trial, then counts late replies and reports the worst sample. Use the host's `priority` results directory in place of the archived directory to check a fresh run.
+
+**Linux host · repository root**
+
+```sh
+python3 demo/tools/check_deadlines.py --results docs/evidence/priority-original \
+    --mode fixed --rate 120 --max-misses 0
+python3 demo/tools/check_deadlines.py --results docs/evidence/priority-original \
+    --mode inherit --rate 120 --max-misses 0
+```
+
+**Expected output · recorded experiment**
+
+```text
+Fixed: 1800 samples, 5 violations, worst trial 3 step 345, 0.587 ms late, FAIL
+Inheritance: 1800 samples, 0 violations, PASS
+```
+
+Exit codes are **0** for a satisfied timing requirement, **2** for invalid or incomplete measurements, and **3** for valid measurements that violate the requirement.
+
+**Check incomplete evidence.** Copy the inheritance dataset, remove one row, and predict the exit status.
+
+**Linux host · repository root**
+
+```sh
+tmp=$(mktemp -d)
+cp docs/evidence/priority-original/* "$tmp/"
+sed -i '122d' "$tmp/loaded-1-priority-inherit.csv"
+python3 demo/tools/check_deadlines.py --results "$tmp" --mode inherit
+echo "$?"
+```
+
+Expect exit 2. To apply this to another controller, define the release and reply points, preserve every sample and its step number, document warm-up and workload, and enforce your actual requirement in CI.
+
+## 7. Investigate a new recording
+
+A teammate repeated the same experiment. Its flight states match and p99 round trip is below the deadline. Use the [rerun data](https://github.com/anushTikoo/jsbsim-qnx/tree/main/docs/evidence/priority-rerun) before opening the solution. Determine the timed sample count, which mode missed, trial and step, send delay, RTT, completion, lateness, and what the state comparison establishes.
+
+<details markdown="1">
+<summary>Hint and worked solution</summary>
+
+Run the checker on `docs/evidence/priority-rerun` for both modes. Use the worst trial and step to look up the original row. Compare the state fields with `python3 demo/tools/summarize_ipc.py docs/evidence/priority-rerun`.
+
+The six trials give 1,800 timed updates per mode and matching recorded aircraft states. Fixed priority misses once, at trial 1 step 318. Inheritance has zero misses. For that fixed request, pre-send time is 1.915 ms, RTT is 6.738 ms, and completion is 8.653 ms, or about 0.320 ms late. The matching states show that the recorded aircraft trajectory was preserved in these trials. Timing needs its own requirement.
+</details>
+
+## Extensions
+
+### A. A higher aircraft can still be descending
+
+Inspect the baseline and reduced-throttle data at 8 s and 16 s. Would checking only for altitude gain catch the descent? The reduced-throttle aircraft rises from 424.9 to 442.7 ft AGL but is descending at 8.64 ft/s at the checkpoint. The [requirement](evidence/climb-baseline/requirements.xml) tests `climb_ft_s > 0` at 16 s. Try a threshold of 10 ft/s. Both runs fail.
+
+### B. Replace the controller
+
+Prepare both guest terminals before starting the simulation service. It waits up to 30 seconds for its client. Open both in the **QNX demo directory** printed by verification. Use a fresh results directory for each run.
+
+**Linux host · repository root**
+
+```sh
+source "${QNX_SDP:-$HOME/qnx800}/qnxsdp-env.sh"
+mkdir -p build/controller-example
+qnx_demo_dir='/path/to/QNX demo directory'
+for target in 81 70; do
+    sed "s/target_airspeed = 80;/target_airspeed = $target;/" \
+        demo/flight/controller-client.cpp > build/controller-example/client.cpp
+    q++ -Vgcc_ntox86_64 -std=gnu++17 -O2 -I demo/flight \
+        build/controller-example/client.cpp -o "build/controller-example/controller-$target"
+    scp "build/controller-example/controller-$target" "$QNX_SSH:$qnx_demo_dir/"
+done
+ssh -t "$QNX_SSH" "cd '$qnx_demo_dir' && sh"
+```
+
+**QNX guest · terminal A, deployed bundle**
+
+```sh
+flight/JSBSim-controller flight controller-81-run
+```
+
+**QNX guest · terminal B, deployed bundle**
+
+```sh
+./controller-81 SERVER_PID CHANNEL_ID 1440
+flight/JSBSim-check-scenario --requirements controller \
+    flight/requirements/controller.xml controller-81-run
+echo "$?"
+```
+
+The service prints two numbers on one line, the PID followed by the channel ID. Repeat with `controller-70` and `controller-70-run`. In the [recorded results](evidence/controller-target-comparison.txt), the 81 kt target finished at 79.84 kt and exited 0. The 70 kt target reached a minimum of 74.50 kt at 9.325 s and exited 3. Inspecting only the final speed cannot verify the whole 7–12 s interval. This controller advances on replies. The timing benchmark releases updates on a 120 Hz wall-clock schedule. [Controller protocol](controller-protocol.md)
+
+### C. Investigate a one-ULP portability difference
+
+The production port selects the POSIX `strerror_r` signature and adds QNX socket headers and linkage. A separate numerical investigation isolated the decimal conversion of `1.2`: on the tested QNX toolchain it landed one adjacent double away from the literal. A strict equality assertion detects this even when the decimal output looks identical.
+
+The stock assertions passed 286/286 on Fedora and 279/286 on QNX. An experiment with measured tolerance changes passed 286/286 on both. Compare the small reproducer and results before deciding what should be an exact requirement. [Numerical investigation](upstream-validation.md#numerical-follow-up) · [Upstream portability PR](https://github.com/JSBSim-Team/jsbsim/pull/1568)
+
+## Troubleshooting and validation
+
+| Symptom | Action |
 | --- | --- |
-| SSH fails | Confirm the guest IP and login. Set `QNX_SSH` to `user@address`, then run `ssh -o BatchMode=yes "$QNX_SSH" uname -a`. Connect interactively first if the host key or login needs setup. |
-| `qcc` or the SDK environment is missing | On Linux, source `qnxsdp-env.sh` from your QNX SDP installation and run `./quickstart.sh --doctor`. Check `QNX_HOST` and `QNX_TARGET` in that same shell. |
-| Priority benchmark fails to set CPU affinity | Run `pidin syspage=cpuinfo` in the guest. Start the VM with at least two vCPUs. The experiment pins its participants to CPU 1. |
-| Trace capture fails | Check `command -v tracelogger` in the guest, confirm the guest boots an instrumented kernel and verify permission to run the logger with `sudo -n`. Use the archived trace markers to finish the exercise if capture is unavailable. |
-| A separate controller cannot connect | Start the service first, wait for its endpoint file, and pass that current file to the client on the same QNX guest. Check the service log and use a fresh results directory for a new run. |
-| Both modes show zero misses | Compare release-to-reply p99 and the long tail of the samples, and check the trace for run order. Zero misses means those replies fit the budget in this run. If the timing distributions also overlap, repeat the paired trials under the same workload and report what you measured. |
+| SSH fails | Check login and address with `ssh -o BatchMode=yes "$QNX_SSH" uname -a`. Connect interactively once to establish trust. |
+| QNX compiler missing | Set `QNX_SDP` or source `qnxsdp-env.sh`. Verify `QNX_HOST` and `QNX_TARGET` in that shell. |
+| CPU affinity fails | Check `pidin syspage=cpuinfo` on the guest and provision at least two vCPUs. |
+| Tracing fails | Check for the instrumented kernel, `tracelogger`, and permission to start it. Use the archived markers and excerpts to continue. |
+| Controller connection times out | Check the printed PID and channel ID, open both terminals before starting the service, and launch a fresh service. |
+| Run has no misses | Compare completion distributions and trace order. Treat the miss count as a measurement specific to the run. |
 
-## 6. Knowledge check
-
-<details>
-<summary>Can flight-state checks pass while a deadline check fails?</summary>
-<p>Yes. Every accepted command advances the same simulated timestep.
-Scheduling can delay a correct reply past the budget without changing
-the recorded state.</p>
-</details>
-
-<details>
-<summary>Why was priority inheritance relevant here?</summary>
-<p>Once the client blocked, the P16 contender could run ahead of the
-fixed P12 server. On the default channel, the server could run at P20
-while handling the request, so it could reply before the contender ran.
-Use the trace to check whether that order occurred in your run.</p>
-</details>
-
-<details>
-<summary>Which clock interval would you report to a controller developer?</summary>
-<p>Use scheduled release to reply for the deadline check. Also report the
-round trip to help distinguish pre-send delay from the time spent waiting
-for the exchange.</p>
-</details>
+Keep the CSVs and environment information with any reported result. Stop any service you started for the exercise and clean up the specific temporary guest and host directories after saving evidence. [Tutorial validation](evidence/tutorial-validation.md) · [Standalone replay](evidence/replay.html) · [36-second walkthrough](media/codelab-walkthrough.mp4)

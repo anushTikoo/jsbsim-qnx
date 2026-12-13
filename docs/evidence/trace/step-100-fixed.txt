@@ -1,0 +1,13 @@
+Selected CPU 1 records for step 100. Source: original fixed-priority .kev capture.
+Clock shown as seconds.milliseconds.microseconds.
+t:2.071.595us CPU:1 USREVENT:EVENT:700  STR:"d", d0:0x00000064 d1:0x00abc028
+t:2.071.599us CPU:1 THREAD:THREADY  pid:11251750 tid:2 priority:16 policy:1
+t:2.071.602us CPU:1 THREAD:THREADY  pid:11251750 tid:1 priority:12 policy:1
+t:2.071.604us CPU:1 THREAD:THREPLY  pid:11255848 tid:1 priority:20 policy:1
+t:2.071.604us CPU:1 THREAD:THRUNNING  pid:11251750 tid:2 priority:16 policy:1
+t:2.071.610us CPU:1 USREVENT:EVENT:703  STR:"d", d0:0x00000064 d1:0x00abb026
+t:2.077.620us CPU:1 THREAD:THRUNNING  pid:11251750 tid:1 priority:12 policy:1
+t:2.077.846us CPU:1 THREAD:THREADY  pid:11255848 tid:1 priority:20 policy:1
+t:2.077.847us CPU:1 THREAD:THREADY  pid:11251750 tid:1 priority:12 policy:1
+t:2.077.847us CPU:1 THREAD:THRUNNING  pid:11255848 tid:1 priority:20 policy:1
+t:2.077.853us CPU:1 USREVENT:EVENT:701  STR:"d", d0:0x00000064 d1:0x00abc028
