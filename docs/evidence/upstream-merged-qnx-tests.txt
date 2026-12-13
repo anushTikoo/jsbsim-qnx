@@ -1,0 +1,40 @@
+JSBSim upstream merge b67c47b0530c66e3a15d2c40d6c210f1272a911b
+December 13, 2026. QNX SDP 8.0.6 with GCC 12.2.0.
+Target: QNX 8.0.0 x86_64 on QEMU/KVM, four guest CPUs.
+Fresh upstream source, no local patches. Release build with XML_DEV_URANDOM=ON.
+All 21 CMake-registered C++ suite executables were run on QNX.
+
+11 samples through 10,000 s, 115 columns, max absolute error 1.0011718e-08 (limit 1e-5)
+C172: 2001 finite samples through 200 s, 156 columns.
+PASS FGAtmosphereTest1
+PASS FGAuxiliaryTest1
+PASS FGColumnVector3Test1
+PASS FGConditionTest1
+PASS FGExternalReactionsTest1
+FAIL FGGroundCallbackTest1
+PASS FGInertialTest1
+FAIL FGInitialConditionTest1
+PASS FGJSBBaseTest1
+PASS FGLocationTest1
+PASS FGLogTest1
+PASS FGMSISTest1
+PASS FGMatrix33Test1
+PASS FGParameterTest1
+FAIL FGParameterValueTest1
+PASS FGPropertyManagerTest1
+PASS FGPropertyValueTest1
+PASS FGQuaternionTest1
+PASS FGRealValueTest1
+PASS FGTableTest1
+FAIL StringUtilitiesTest1
+17/21 suites passed.
+279/286 methods passed, 7 failed, 0 skipped.
+
+Failed methods (same set as the original PR commit)
+FGGroundCallbackTest::testSphericalEarthAltitude
+FGInitialConditionTest::testBodyVelocity
+FGInitialConditionTest::testSetGeodeticLatitudeAndASL
+FGInitialConditionTest::testSetPositionAGL
+FGParameterValueTest::testRealConstructor
+FGParameterValueTest::testXMLRealConstructor
+StringUtilitiesTest::testAtofLocaleC

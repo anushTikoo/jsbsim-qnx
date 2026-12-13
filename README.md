@@ -6,6 +6,11 @@ measurements against a requirement, or connect your own controller process.
 The project builds the JSBSim CLI and static library. JSBSim and the Godot
 viewer both run inside the QNX guest.
 
+JSBSim accepted the QNX portability changes upstream. This repository builds
+the pinned v1.3.3 release with the documented patches for reproducibility.
+[Merged JSBSim PR #1568](https://github.com/JSBSim-Team/jsbsim/pull/1568) ·
+[Upstream validation](docs/upstream-validation.md)
+
 ![Cessna 172 climbing past Runway 20 during the live JSBSim scenario on QNX](docs/media/runway-cover-3-2.jpg)
 
 *Live Runway 20 scenario captured on QNX 8.0 in QEMU.*

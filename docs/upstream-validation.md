@@ -1,12 +1,13 @@
-# Validate the proposed upstream QNX changes
+# Validation of the merged upstream QNX changes
 
-The [upstream branch](https://github.com/anushTikoo/jsbsim/tree/qnx-8-portability)
-starts at JSBSim commit
-[`7a99f438`](https://github.com/JSBSim-Team/jsbsim/commit/7a99f438711842fc86231ab6e3be37e184359b73).
-It adds QNX socket headers and library linkage, and selects the POSIX
-version of `strerror_r` on QNX. The flight test bench in this repository
-uses a separate, pinned v1.3.3 build. Its results are recorded in the
+JSBSim merged the QNX socket headers and library linkage and the POSIX
+`strerror_r` selection in
+[`b67c47b`](https://github.com/JSBSim-Team/jsbsim/commit/b67c47b0530c66e3a15d2c40d6c210f1272a911b).
+The original validation and numerical investigation below used PR head
+[`e03c6e38`](https://github.com/JSBSim-Team/jsbsim/commit/e03c6e38c496619b15f18d1070c4004edb828f29).
+The flight test bench uses a pinned v1.3.3 build with its own
 [port validation](qnx-validation.md#core-port-verification).
+[Merged JSBSim PR #1568](https://github.com/JSBSim-Team/jsbsim/pull/1568)
 
 ## Build on Linux
 
@@ -15,7 +16,9 @@ guest running, and `QNX_SSH` set to the guest SSH address. Work from
 the root of a checkout of this repository.
 
 ```bash
-git clone --branch qnx-8-portability https://github.com/anushTikoo/jsbsim.git jsbsim-candidate
+git init jsbsim-candidate
+git -C jsbsim-candidate fetch --depth 1 https://github.com/JSBSim-Team/jsbsim.git refs/pull/1568/head
+git -C jsbsim-candidate switch --detach e03c6e38c496619b15f18d1070c4004edb828f29
 git clone https://github.com/CxxTest/cxxtest.git cxxtest
 git -C cxxtest checkout a19f85fdf90f97e16d6e3e7e3d2d68c31cd89e3c
 
@@ -58,7 +61,7 @@ exit "$failed"
 QNX
 ```
 
-## Observed results
+## Results for the original PR commit
 
 **17 of 21 suite executables passed** on QNX 8.0.0. CxxTest reported
 279 passing methods and 7 failing methods out of 286. The C++ tests were
@@ -78,6 +81,25 @@ reference case (11 sample times through 10,000 seconds, 115 columns).
 The maximum absolute orbit difference was **1.0011718 × 10⁻⁸** against
 the **1 × 10⁻⁵** tolerance.
 [Recorded suite and scenario results](evidence/upstream-qnx-tests.txt)
+
+## Results for the merged commit
+
+On December 13, 2026, a fresh checkout of `b67c47b` built for QNX using
+the same CMake flags, QNX SDP 8.0.6 and GCC 12.2.0. The upstream checkout
+required no local patches. To reproduce this run, fetch and check out
+`b67c47b0530c66e3a15d2c40d6c210f1272a911b` from JSBSim in place of the
+original PR head, then follow the build and test commands above.
+
+- **C172 example:** The stock `scripts/c1723.xml` completed and produced
+  2,001 finite samples through 200 simulated seconds.
+- **Orbital reference:** The stock `check_cases/orbit/scripts/ball_orbit.xml`
+  matched 11 sample times through 10,000 simulated seconds and 115 columns.
+  The maximum absolute difference was **1.0011718 × 10⁻⁸** against the
+  upstream **1 × 10⁻⁵** tolerance.
+- **Stock C++ tests:** 17 of 21 suites and 279 of 286 methods passed on
+  the QNX 8.0.0 x86_64 QEMU/KVM guest. The same seven methods failed.
+
+[Merged-commit evidence](evidence/upstream-merged-qnx-tests.txt)
 
 ## Numerical follow-up
 
@@ -155,6 +177,6 @@ Every other assertion retained its original bound.
 | Experimental bounds | 286/286 | 286/286 |
 
 The experimental runs used the same JSBSim library as the stock tests
-on each platform. The published portability branch retains the original
+on each platform. The merged portability changes retain the original
 parser and assertions. The decimal precision requirement and the
 proposed bounds are separate questions for upstream maintainers.
