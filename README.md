@@ -16,7 +16,8 @@ controlled QEMU workload, the flight state matched across all six timing
 trials. With fixed server priority, **5 of 1,800** replies arrived late.
 With QNX priority inheritance, **0 of 1,800** did.
 
-[Quickstart](#quickstart) · [Recorded evidence and replay](docs/evidence/README.md) ·
+[Quickstart](#quickstart) · [Interactive replay of recorded QNX experiments](https://anushtikoo.github.io/jsbsim-qnx/evidence/replay.html) ·
+[Recorded evidence](docs/evidence/README.md) ·
 [QNX tutorial](docs/tutorial-priority-inheritance.md) · [Controller protocol](docs/controller-protocol.md)
 
 - [Run a flight regression](#run-a-flight-regression)

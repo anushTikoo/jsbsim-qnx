@@ -22,10 +22,13 @@ compares every recorded aircraft state field before removing warm-up.
 python3 demo/tools/inspect_evidence.py
 ```
 
-To open the replay without an SDK or guest, serve this directory locally
-from the repository root and open `http://127.0.0.1:8000/replay.html`.
-Drag the time slider to compare both flights. Select a missed step to
-see the wait before send, round trip and time from the scheduled release.
+Open the [interactive replay of recorded QNX experiments](https://anushtikoo.github.io/jsbsim-qnx/evidence/replay.html)
+in your browser. Drag the time slider to compare both flights. Select a
+missed step to see the wait before send, round trip and time from the
+scheduled release.
+
+For an offline copy, run the command below from the repository root and
+open `http://127.0.0.1:8000/replay.html`.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory docs/evidence
