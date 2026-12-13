@@ -2,7 +2,7 @@
 
 Investigate controller deadlines with JSBSim on QNX 8.0.
 
-[Open the guided codelab](https://anushtikoo.github.io/jsbsim-qnx/codelab.html)
+[Launch the interactive browser lab — no QNX installation required](https://anushtikoo.github.io/jsbsim-qnx/codelab.html)
 
 ## 0. Can you spot the missed deadline?
 
@@ -38,6 +38,17 @@ Check the invariant `dispatch_ns + round_trip_ns == completion_ns`. Use `complet
 JSBSim advances by one fixed simulation step for each accepted command. Its `time_s` measures aircraft model time. The controller's deadline uses elapsed time even when the recorded flight states agree.
 
 ## 2. Make the checker fail correctly
+
+**Browser route.** Run the interactive checker in the [browser lab](https://anushtikoo.github.io/jsbsim-qnx/codelab.html).
+
+**Local route.** Install Git and Python 3, then clone the repository.
+
+**Linux host · clone the project**
+
+```sh
+git clone https://github.com/anushTikoo/jsbsim-qnx.git
+cd jsbsim-qnx
+```
 
 Run the faulty condition against the three original fixed-priority trials. The first 120 rows of each trial are warm-up. Keep exactly 600 timed rows from each 720-row trial.
 
@@ -76,17 +87,17 @@ These measurements describe the JSBSim controller and simulation workload under 
 <details markdown="1">
 <summary>Run on your QNX guest</summary>
 
-**What you need.** An x86_64 Linux host with Git, Bash, CMake, Ninja, GNU tar, coreutils, OpenSSH, util-linux and Python 3. Install QNX SDP 8.0 with an appropriate license and start an x86_64 QNX 8.0 guest with at least two virtual CPUs and SSH access. Optional fresh traces require an instrumented kernel and permission to run `tracelogger`. Godot is optional throughout the scheduling investigation.
+**What you need.** An x86_64 Linux host with Git, Bash, CMake, Ninja, GNU tar, coreutils, OpenSSH, util-linux and Python 3. Install QNX SDP 8.0 with an appropriate license and start an x86_64 QNX 8.0 guest with at least two virtual CPUs and SSH access. Optional fresh traces require an instrumented QNX kernel and permission to run `sudo -n tracelogger` without a password prompt. Godot is optional throughout the scheduling investigation.
 
 | Linux host | Connection | QNX guest |
 | --- | --- | --- |
 | QNX SDP, `qcc` / `q++`, Python analysis | SSH and copied CSVs | JSBSim service, benchmark client, competing task |
 
-**Linux host · clone and preflight**
+Use the repository from the local checker exercise. If you took the browser route, clone it using the commands in the previous step.
+
+**Linux host · repository root, guest preflight**
 
 ```sh
-git clone https://github.com/anushTikoo/jsbsim-qnx.git
-cd jsbsim-qnx
 export QNX_SSH=qnxuser@GUEST_IP
 ssh "$QNX_SSH" uname -a
 ./quickstart.sh --doctor
@@ -198,11 +209,26 @@ python3 demo/tools/check_deadlines.py --results docs/evidence/priority-original 
     --mode inherit --rate 120 --max-misses 0
 ```
 
-**Expected output · recorded experiment**
+**Expected output · fixed priority**
 
 ```text
-Fixed: 1800 samples, 5 violations, worst trial 3 step 345, 0.587 ms late, FAIL
-Inheritance: 1800 samples, 0 violations, PASS
+Deadline: 8.333333 ms (1/120 s)
+Samples evaluated: 1800
+Deadline violations: 5 (allowed: 0)
+Worst completion: 8.920 ms (trial 3, step 345)
+Maximum lateness: 0.587 ms
+FAIL
+```
+
+**Expected output · message-driven inheritance**
+
+```text
+Deadline: 8.333333 ms (1/120 s)
+Samples evaluated: 1800
+Deadline violations: 0 (allowed: 0)
+Worst completion: 4.140 ms (trial 2, step 291)
+Maximum lateness: 0.000 ms
+PASS
 ```
 
 Exit codes are **0** for a satisfied timing requirement, **2** for invalid or incomplete measurements, and **3** for valid measurements that violate the requirement.
@@ -289,7 +315,7 @@ The stock assertions passed 286/286 on Fedora and 279/286 on QNX. An experiment 
 | SSH fails | Check login and address with `ssh -o BatchMode=yes "$QNX_SSH" uname -a`. Connect interactively once to establish trust. |
 | QNX compiler missing | Set `QNX_SDP` or source `qnxsdp-env.sh`. Verify `QNX_HOST` and `QNX_TARGET` in that shell. |
 | CPU affinity fails | Check `pidin syspage=cpuinfo` on the guest and provision at least two vCPUs. |
-| Tracing fails | Check for the instrumented kernel, `tracelogger`, and permission to start it. Use the archived markers and excerpts to continue. |
+| Tracing fails | Check for the instrumented kernel and permission to run `sudo -n tracelogger`. Use the archived markers and excerpts to continue. |
 | Controller connection times out | Check the printed PID and channel ID, open both terminals before starting the service, and launch a fresh service. |
 | Run has no misses | Compare completion distributions and trace order. Treat the miss count as a measurement specific to the run. |
 

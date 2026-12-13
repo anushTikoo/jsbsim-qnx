@@ -250,7 +250,7 @@ function faultyCheck() {
   const check = $('.percentile', box);
   function percentile() {
     check.hidden = false;
-    question(check, 'Release-to-reply p99 was 7.788 ms. Did every reply meet its 8.333 ms deadline?',
+    question(check, 'In the original fixed-priority experiment, release-to-reply p99 was 7.788 ms. Did every reply meet its 8.333 ms deadline?',
       ['Yes', 'No'], 1, () => {
         feedback($('[role=status]', check), 'Correct. Five out of 1,800 replies (0.28%) can exceed the deadline while p99 stays below it.', 'pass');
         complete(2);
