@@ -21,3 +21,21 @@ python3 demo/tools/inspect_evidence.py
 ```
 
 These checks cover the opening pair, clock arithmetic, threshold sweep, original and rerun misses, aircraft state comparison, trace order, and checker exit codes. See the [original measurements](priority-original/) and [rerun](priority-rerun/).
+
+## Redesigned browser lab
+
+On December 14, 2026, the redesigned lab was exercised in Firefox 161 on
+Fedora 44 with WebGL 2, and again with WebGL and local storage disabled
+and reduced motion enabled. Initial layouts were checked at
+1920 × 1080, 1366 × 768, 1280 × 720, 1024 × 768, 768 × 1024,
+390 × 844 and 360 × 800. All lesson panels fit the 360, 390 and
+768 pixel-wide viewports without horizontal page overflow.
+
+The walkthrough covered all eight lessons, including the keyboard-operated
+opening prediction, timing reveal, sample grid, mode switch on the same
+aircraft state, pause on lesson navigation, 13 µs trace separation, recorded
+scheduler events, CSV import, challenge grading and report download. The
+climb comparison showed the recorded descent at 16 s and retained the
+adjustable requirement. No recorded CSV is requested before the first
+prediction on a fresh visit. The original QNX rehearsal above applies to
+the runtime and evidence used by the redesigned lab.

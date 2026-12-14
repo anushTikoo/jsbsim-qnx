@@ -19,3 +19,8 @@ retain their upstream notices.
 - The viewer runs with the pre-existing MIT-licensed Godot QNX Screen port.
   Install the template separately on the guest. [Godot QNX port](https://github.com/qnx-ports/godot-QNX)
 - Acquire the QNX SDK and guest image under their respective QNX terms.
+- The interactive codelab bundles Three.js 0.187.0 and its GLTFLoader under
+  the MIT license. [Upstream source](https://github.com/mrdoob/three.js/tree/r187) · [License](docs/assets/vendor/three-LICENSE.txt)
+- The codelab includes Latin subsets of Red Hat Display and Red Hat Mono
+  from Fontsource 5.2.8 under the SIL Open Font License 1.1.
+  [Red Hat Display license](docs/assets/fonts/OFL-RedHatDisplay.txt) · [Red Hat Mono license](docs/assets/fonts/OFL-RedHatMono.txt)
