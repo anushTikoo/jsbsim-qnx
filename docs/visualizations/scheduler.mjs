@@ -14,7 +14,7 @@ const inherit = [
   ['MsgReceive · JSBSim runs at the inherited priority', 'JSBSim server', 'Blocked', 'Ready', 'Running', 20],
   ['MsgReply · JSBSim sends the aircraft state', 'JSBSim server', 'Ready', 'Ready', 'Running', 20, 'reply'],
   ['Controller resumes', 'Controller', 'Running', 'Ready', 'Ready', 20],
-  ['Competing task runs after the reply', 'Competing task', 'Waiting', 'Running', 'Receive-blocked', 12],
+  ['Competing task runs after the reply', 'Competing task', 'Waiting', 'Running', 'Receive-blocked', 20],
 ];
 
 export function scheduler(root) {

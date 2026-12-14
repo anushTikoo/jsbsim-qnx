@@ -23,6 +23,7 @@ export function aircraftView(host, {inspection = false, climb = false, label = '
     </svg>
     <span class="view-label">${inspection ? 'C172 · N208QX' : 'Recorded aircraft state'}</span>
     <span class="view-type">Technical view</span>
+    <button type="button" class="expand-aircraft" aria-label="Expand aircraft view" title="Expand aircraft view">⤢</button>
     ${inspection || climb ? '' : '<div class="aircraft-compass" aria-hidden="true"><i>↑</i><span></span></div>'}
   </div>
   <div class="view-controls" aria-label="Aircraft camera">
@@ -33,10 +34,30 @@ export function aircraftView(host, {inspection = false, climb = false, label = '
     <button type="button" data-orbit="-1" aria-label="Rotate camera left">↶</button>
     <button type="button" data-orbit="1" aria-label="Rotate camera right">↷</button>
     <button type="button" data-reset-view>Reset view</button>
-    ${inspection ? '<label><input type="checkbox" data-wireframe> Wireframe</label>' : ''}
+    ${inspection ? '<label class="wireframe-control" hidden><input type="checkbox" data-wireframe> Wireframe</label>' : ''}
   </div>`;
   const stage = host.querySelector('.aircraft-stage');
-  const select = host.querySelector('select');
+  const controls = host.querySelector('.view-controls');
+  const expand = host.querySelector('.expand-aircraft');
+  const select = controls.querySelector('select');
+  const wireframeControl = controls.querySelector('.wireframe-control');
+  expand.onclick = () => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'aircraft-dialog';
+    dialog.setAttribute('aria-label', label);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Close aircraft view';
+    close.onclick = () => dialog.close();
+    dialog.append(close, stage, controls);
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => {
+      host.append(stage, controls);
+      dialog.remove();
+      expand.focus({preventScroll: true});
+    }, {once: true});
+    dialog.showModal();
+  };
   const plane = host.querySelector('.fallback-plane');
   const compass = stage.querySelector('.aircraft-compass');
   let path = [];
@@ -79,7 +100,7 @@ export function aircraftView(host, {inspection = false, climb = false, label = '
       const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
       projectedPoints = {points, floor, fit: ([x, y]) => [300 + (x - midX) * scale, 133 + (y - midY) * scale]};
       for (const [selector, track] of [['.fallback-path', points], ['.fallback-ground', floor]]) {
-        host.querySelector(selector).setAttribute('d', track.length ? 'M' + track.map(projectedPoints.fit).join('L') : '');
+        stage.querySelector(selector).setAttribute('d', track.length ? 'M' + track.map(projectedPoints.fit).join('L') : '');
       }
       previousPath = path;
       previousProjection = projectKey;
@@ -87,7 +108,7 @@ export function aircraftView(host, {inspection = false, climb = false, label = '
     }
     const {fit, points} = projectedPoints;
     if (shownMarks !== marked || projectionChanged) {
-      host.querySelector('.fallback-misses').innerHTML = marked.filter((index) => points[index]).map((index) => {
+      stage.querySelector('.fallback-misses').innerHTML = marked.filter((index) => points[index]).map((index) => {
         const [x, y] = fit(points[index]);
         return `<circle cx="${x}" cy="${y}" r="3" fill="#f09571"/>`;
       }).join('');
@@ -96,13 +117,12 @@ export function aircraftView(host, {inspection = false, climb = false, label = '
     }
     const [px, py] = path.length ? fit(project(point)) : [300, 133];
     const base = path.length ? fit(project([point[0], ground, point[2]])) : [300, 202];
-    host.querySelector('.fallback-drop').setAttribute('d', `M${px},${py}L${base}`);
+    stage.querySelector('.fallback-drop').setAttribute('d', `M${px},${py}L${base}`);
     const heading = sample?.heading_deg ?? 0;
     const angleDeg = heading + angle / radians;
     const roll = sample?.roll_deg ?? 0;
     const pitch = sample?.pitch_deg ?? 0;
     plane.setAttribute('transform', `translate(${px},${py}) rotate(${angleDeg}) scale(${path.length ? .48 : 1.45} ${path.length ? .39 : 1.15}) skewX(${roll * .37}) skewY(${pitch * .42})`);
-    plane.classList.toggle('wireframe', wireframe);
   }
 
   function draw() {
@@ -118,7 +138,8 @@ export function aircraftView(host, {inspection = false, climb = false, label = '
     render3D = undefined;
     stage.querySelector('canvas')?.remove();
     stage.classList.remove('rendered');
-    host.querySelector('.view-type').textContent = 'Technical view';
+    if (wireframeControl) wireframeControl.hidden = true;
+    stage.querySelector('.view-type').textContent = 'Technical view';
     fallback();
   }
 
@@ -138,7 +159,8 @@ export function aircraftView(host, {inspection = false, climb = false, label = '
       stage.prepend(canvas);
       render3D = renderer;
       stage.classList.add('rendered');
-      host.querySelector('.view-type').textContent = inspection || climb ? '3D view' : '3D view · aircraft enlarged';
+      if (wireframeControl) wireframeControl.hidden = false;
+      stage.querySelector('.view-type').textContent = inspection || climb ? '3D view' : '3D view · aircraft enlarged';
       draw();
       render3D.marks(marked);
       draw();
@@ -164,7 +186,7 @@ export function aircraftView(host, {inspection = false, climb = false, label = '
   });
   let pointer;
   stage.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
     stage.setPointerCapture(event.pointerId);
     pointer = {x: event.clientX, y: event.clientY, moved: false};
   });

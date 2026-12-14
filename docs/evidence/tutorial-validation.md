@@ -34,7 +34,8 @@ and reduced motion enabled. Initial layouts were checked at
 The walkthrough covered all eight lessons, including the keyboard-operated
 opening prediction, timing reveal, sample grid, mode switch on the same
 aircraft state, pause on lesson navigation, 13 µs trace separation, recorded
-scheduler events, CSV import, challenge grading and report download. The
+scheduler events, CSV import, challenge grading, report download and keyboard
+focus restoration after closing the expanded aircraft view. The
 climb comparison showed the recorded descent at 16 s and retained the
 adjustable requirement. No recorded CSV is requested before the first
 prediction on a fresh visit. The original QNX rehearsal above applies to
